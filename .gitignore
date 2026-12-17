@@ -1,0 +1,29 @@
+# Python & 虚拟环境
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# 敏感配置（严禁提交到 GitHub）
+.env
+*.pem
+*.key
+
+# IDE & 系统垃圾文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 运行产物、日志、抓包缓存与交付压缩包
+logs/
+output/
+data/
+scrape_center_benchmark/output/
+*.log
+*.jsonl
+*.zip

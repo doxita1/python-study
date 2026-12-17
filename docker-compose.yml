@@ -1,0 +1,38 @@
+# 一键启动接单常用三大数据库：MySQL 8 + Redis 7 + MongoDB 7
+# 启动：docker compose up -d
+# 停止：docker compose stop
+# 查看状态：docker compose ps
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: crawler-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_password
+      MYSQL_DATABASE: crawler_db
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  redis:
+    image: redis:7-alpine
+    container_name: crawler-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./data/redis:/data
+    command: redis-server --appendonly yes
+
+  mongo:
+    image: mongo:7
+    container_name: crawler-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./data/mongo:/data/db
