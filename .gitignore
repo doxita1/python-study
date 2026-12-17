@@ -1,4 +1,4 @@
-# Python & 虚拟环境
+# Python & 虚拟环境（根目录与子模块通用）
 .venv/
 venv/
 __pycache__/
@@ -7,6 +7,11 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+
+# Node.js / JS 逆向模块依赖（02_js_reverse 等）
+node_modules/
+npm-debug.log*
+*.js.map
 
 # 敏感配置（严禁提交到 GitHub）
 .env
@@ -23,7 +28,6 @@ Thumbs.db
 logs/
 output/
 data/
-scrape_center_benchmark/output/
 *.log
 *.jsonl
 *.zip

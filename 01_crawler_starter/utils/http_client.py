@@ -25,7 +25,7 @@ import config
 def _resolve_ascii_ca_bundle() -> str | bool:
     """
     解决 Windows 下 libcurl(curl_cffi) 的经典路径坑：
-    当 .venv 位于含中文字符的目录（例如 `<盘符>:\学习资料\爬虫\...`）时，
+    当 .venv 位于含中文字符的目录（例如 `<盘符>:\\学习资料\\爬虫\\...`）时，
     libcurl 无法直接读取含中文路径的 certifi/cacert.pem（报 curl: (77)）。
     此处自动把证书同步到纯英文的临时目录以保持完整 SSL 校验。
     """
