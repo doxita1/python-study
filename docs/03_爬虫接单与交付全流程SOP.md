@@ -156,8 +156,8 @@
 ### 第 2 步：建隔离环境与初始化项目
 从你的 `order_starter` 模板复制出一份新目录，用 `uv` 建干净环境：
 ```powershell
-mkdir F:\crawler-orders\2026-12-客户简称-站点名
-cd F:\crawler-orders\2026-12-客户简称-站点名
+mkdir orders/2026-12-client-site
+cd orders/2026-12-client-site
 uv venv --python 3.12
 .\.venv\Scripts\Activate.ps1
 ```
@@ -208,7 +208,7 @@ uv venv --python 3.12
 ├── main.py & spider/                  # 清晰注释后的核心代码
 └── sample_output.xlsx                 # 演示样例数据
 ```
-> **源码交付前的黄金校验**：自己新建一个全新空白 `uv venv` 环境，严格按照你写的 `README.md` 一步步执行跑通，确认无缺包、无写死的绝对路径（如 `C:\Users\29627\...`）再发给客户！
+> **源码交付前的黄金校验**：自己新建一个全新空白 `uv venv` 环境，严格按照你写的 `README.md` 一步步执行跑通，确认无缺包、无写死的绝对路径（如 `C:\Users\<用户名>\...` 或 `/Users/<用户名>/...`）再发给客户！
 
 #### C. 写清楚售后边界（交付时顺手发给甲方确认）
 - **免费售后**：原定需求范围内、网站未改版情况下的代码逻辑 Bug，**交付后 3–7 天内免费修复**；

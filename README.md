@@ -14,7 +14,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 # 2. 复制环境变量模板（真实 .env 已被 .gitignore 忽略，绝不上传）
 copy .env.example .env
 
-# 3. 环境一键体检（检查 21 个核心爬虫库与本机运行时）
+# 3. 环境一键体检（检查 21 个核心爬虫库与系统运行时）
 .venv\Scripts\python.exe check_env.py
 
 # 4. 运行内置演示或实战爬虫
@@ -23,7 +23,7 @@ copy .env.example .env
 .venv\Scripts\python.exe main.py --spider bili_miku
 ```
 
-> **PyCharm 绑定提示**：打开项目目录 `F:\study-python\crawler-order-starter`，将 Python Interpreter 指向 `.venv\Scripts\python.exe` 即可右键直接运行 `check_env.py` 或 `main.py`（纯英文路径原生兼容 `curl_cffi` SSL 证书、`Scrapy`、`PyInstaller` 与 `Docker`）。
+> **PyCharm 绑定提示**：在 PyCharm 中直接打开 `git clone` 后的仓库根目录（建议放在纯英文路径下），将 Python Interpreter 指向项目根目录下的 `.venv/Scripts/python.exe`（macOS/Linux 为 `.venv/bin/python`）即可右键运行 `check_env.py` 或 `main.py`（纯英文路径原生兼容 `curl_cffi` SSL 证书、`Scrapy`、`PyInstaller` 与 `Docker`）。
 
 ---
 
