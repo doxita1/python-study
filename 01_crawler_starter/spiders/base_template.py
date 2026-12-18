@@ -10,7 +10,8 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from pathlib import Path
+from typing import Any, Optional
 
 from loguru import logger
 from tqdm import tqdm
@@ -180,6 +181,8 @@ class BaseBrowserOrderSpider(_ExportMixin):
 
     HEADLESS: bool = False
     NO_IMGS: bool = True
+    USER_DATA_DIR: Optional[Path] = None
+    LOCAL_PORT: Optional[int] = None
 
     def __init__(self, max_pages: int = 3) -> None:
         self.max_pages = max_pages
@@ -187,7 +190,7 @@ class BaseBrowserOrderSpider(_ExportMixin):
 
     def crawl(self, browser: BrowserClient) -> None:
         """
-        【按实际订单重写】在子类中操作 browser.page 与 browser.listen_once(...)，
+        【按实际订单重写】在子类中操作 browser.page 与 browser.listen_once(...) / listen_until(...)，
         提取每条记录后调用 self.storage.save_item(item, unique_key=...) 即可。
         """
         raise NotImplementedError("请在子类中实现 crawl(self, browser)")
@@ -199,7 +202,12 @@ class BaseBrowserOrderSpider(_ExportMixin):
             return
 
         logger.info(f"启动浏览器监听采集 [{self.TASK_NAME}] | 目标页数: {self.max_pages}")
-        with BrowserClient(headless=self.HEADLESS, no_imgs=self.NO_IMGS) as browser:
+        with BrowserClient(
+            headless=self.HEADLESS,
+            no_imgs=self.NO_IMGS,
+            user_data_dir=self.USER_DATA_DIR,
+            local_port=self.LOCAL_PORT,
+        ) as browser:
             self.crawl(browser)
 
         if export:

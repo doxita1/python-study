@@ -20,6 +20,31 @@ STAR_WORDS_MAP = {
 
 ILLEGAL_FILENAME_RE = re.compile(r'[\\/:*?"<>|\r\n\t]+')
 MULTI_SPACE_RE = re.compile(r"\s+")
+HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def strip_html_tags(text: Optional[str]) -> str:
+    """去除商品标题等文本中夹杂的高亮 HTML 标签（如 <span class=H>YSL</span>）"""
+    if not text:
+        return ""
+    return clean_text(HTML_TAG_RE.sub("", str(text)))
+
+
+def parse_chinese_sales(text: Optional[str]) -> Optional[int]:
+    """将 '2万+人付款' / '1.5万人收货' / '500+人付款' / '36人付款' 转为便于 Excel 排序的纯整数"""
+    if not text:
+        return None
+    s = str(text).replace(",", "").strip()
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(万|千|w|W|k|K)?", s)
+    if not m:
+        return None
+    num = float(m.group(1))
+    unit = (m.group(2) or "").lower()
+    if unit in ("万", "w"):
+        return int(round(num * 10000))
+    if unit in ("千", "k"):
+        return int(round(num * 1000))
+    return int(round(num))
 
 
 def clean_text(text: Optional[str]) -> str:

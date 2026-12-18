@@ -16,12 +16,14 @@ from spiders.base_template import BaseAsyncOrderSpider
 from spiders.demo_spa1_async import Spa1MoviesAsyncSpider
 from spiders.demo_ssr1_movies import Ssr1MoviesSpider
 from spiders.order_bili_miku import OrderBiliMikuSpider
+from spiders.order_taobao_ysl import OrderTaobaoYslSpider
 from utils.logger import setup_logger
 
 SPIDER_REGISTRY = {
-    "ssr1": Ssr1MoviesSpider,       # L1 同步 HTML 列表+详情范例
-    "spa1": Spa1MoviesAsyncSpider,  # L2 异步高并发 JSON API 范例
-    "bili_miku": OrderBiliMikuSpider,  # B站会员购 初音未来活动页手办采集
+    "ssr1": Ssr1MoviesSpider,           # L1 同步 HTML 列表+详情范例
+    "spa1": Spa1MoviesAsyncSpider,      # L2 异步高并发 JSON API 范例
+    "bili_miku": OrderBiliMikuSpider,   # B站会员购 初音未来活动页手办采集
+    "taobao_ysl": OrderTaobaoYslSpider, # 淘宝 YSL 口红采集（黄灯有头人工登录监听）
 }
 
 
@@ -38,6 +40,12 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=2,
         help="采集页数（默认: 2）",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        help="目标采集条数上限（0 表示不限，按页数采完；部分爬虫支持）",
     )
     parser.add_argument(
         "--concurrency",
@@ -65,6 +73,8 @@ def main() -> None:
 
     if issubclass(spider_cls, BaseAsyncOrderSpider):
         spider = spider_cls(max_pages=args.pages, concurrency=args.concurrency)
+    elif spider_cls is OrderTaobaoYslSpider:
+        spider = spider_cls(max_pages=args.pages, target_count=args.limit)
     else:
         spider = spider_cls(max_pages=args.pages)
 

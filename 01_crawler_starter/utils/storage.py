@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import io
 import json
 import re
 from pathlib import Path
@@ -254,6 +255,88 @@ class DataExporter:
             ws.column_dimensions[get_column_letter(col_idx)].width = max(10, min(max_width, 55))
 
         wb.save(xlsx_path)
+
+    @classmethod
+    def embed_thumbnails(
+        cls,
+        xlsx_path: Path,
+        image_col_name: str = "本地图片文件",
+        preview_col_name: str = "商品预览图",
+        base_dir: Path = config.OUTPUT_DIR,
+        thumb_size: tuple[int, int] = (88, 88),
+        row_height: float = 74.0,
+    ) -> int:
+        """在已导出的交付 Excel 最左侧插入缩略图列（适用于电商/商品类订单交付加分项）"""
+        try:
+            from openpyxl.drawing.image import Image as XLImage
+            from PIL import Image as PILImage
+        except ImportError:
+            logger.warning("未安装 Pillow，跳过 Excel 内嵌缩略图（本地原图已保留）")
+            return 0
+
+        wb = load_workbook(xlsx_path)
+        ws = wb.active
+
+        if ws.cell(row=1, column=1).value == preview_col_name:
+            wb.close()
+            return 0
+
+        headers = [str(cell.value or "") for cell in ws[1]]
+        try:
+            local_img_col_idx = headers.index(image_col_name) + 1
+        except ValueError:
+            wb.close()
+            logger.warning(f"Excel 中未找到图片路径列 [{image_col_name}]，跳过嵌图")
+            return 0
+
+        ws.insert_cols(1)
+        local_img_col_idx += 1
+
+        header_cell = ws.cell(row=1, column=1, value=preview_col_name)
+        header_cell.fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
+        header_cell.font = Font(name="微软雅黑", size=11, bold=True, color="FFFFFF")
+        header_cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.column_dimensions["A"].width = 16
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
+
+        # openpyxl 保存时才会读取内存流，必须保持 BytesIO 打开直到 wb.save() 结束
+        buffers: list[io.BytesIO] = []
+        embedded_count = 0
+        try:
+            for row_idx in range(2, ws.max_row + 1):
+                ws.row_dimensions[row_idx].height = row_height
+                rel_img = str(ws.cell(row=row_idx, column=local_img_col_idx).value or "").strip()
+                if not rel_img:
+                    continue
+                img_path = Path(rel_img)
+                if not img_path.is_absolute():
+                    img_path = base_dir / img_path
+                if not img_path.exists() or img_path.stat().st_size == 0:
+                    continue
+                try:
+                    with PILImage.open(img_path) as im:
+                        im = im.convert("RGB")
+                        im.thumbnail(thumb_size, PILImage.Resampling.LANCZOS)
+                        buf = io.BytesIO()
+                        im.save(buf, format="JPEG", quality=85, optimize=True)
+                        buf.seek(0)
+                        buffers.append(buf)
+                        xl_img = XLImage(buf)
+                        xl_img.width = im.width
+                        xl_img.height = im.height
+                        ws.add_image(xl_img, f"A{row_idx}")
+                        embedded_count += 1
+                except Exception as exc:
+                    logger.warning(f"第 {row_idx} 行缩略图生成失败 ({img_path.name}): {exc}")
+
+            wb.save(xlsx_path)
+        finally:
+            for buf in buffers:
+                buf.close()
+
+        logger.success(f"Excel 已嵌入 {embedded_count} 张商品缩略图 -> {xlsx_path.name}")
+        return embedded_count
 
 
 class MySQLSink:
