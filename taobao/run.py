@@ -33,6 +33,7 @@ from taobao_spider import (  # noqa: E402
     SORT_OPTIONS,
     TaobaoTaskConfig,
     UniversalTaobaoSpider,
+    login_and_persist,
 )
 
 
@@ -47,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="淘宝通用商品采集模板（支持自定义关键词、排序、商家、价格/销量筛选与自由选字段导出）"
     )
     p.add_argument("--list-fields", action="store_true", help="打印全部可选字段名及中文含义后退出")
+    p.add_argument("--login", action="store_true", help="打开持久化 Chrome 窗口扫码登录淘宝并保存登录态")
     p.add_argument("--config", type=str, default="", help="JSON 任务配置文件路径（如 presets/white_stockings.json）")
 
     # 核心采集参数（命令行传入会覆盖 JSON 中的同名项）
@@ -103,6 +105,11 @@ def main() -> None:
         print("全部可选导出字段（用 --fields a,b,c 或在 JSON 的 fields 数组中填写英文键）：")
         for key, label in AVAILABLE_FIELDS.items():
             print(f"  {key:<16} -> {label}")
+        return
+
+    if args.login:
+        setup_logger(task_name="taobao_login")
+        login_and_persist()
         return
 
     if args.config:

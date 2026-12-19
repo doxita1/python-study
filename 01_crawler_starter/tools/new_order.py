@@ -119,7 +119,9 @@ class {class_name}(BaseBrowserOrderSpider):
     TASK_NAME = "{task_name}"
     DEDUP_KEY = "url"
     HEADLESS = False
-    NO_IMGS = True
+    NO_IMGS = False
+    PROFILE_NAME = "{task_name}_profile"  # 默认持久化登录态到 BROWSER_PROFILE_ROOT 下
+    LOCAL_PORT = 9525
 
     COLUMN_RENAME = {{
         "item_id": "唯一编号",

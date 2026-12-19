@@ -29,6 +29,19 @@ PROXY_USER: str = os.getenv("PROXY_USER", "").strip()
 PROXY_PASS: str = os.getenv("PROXY_PASS", "").strip()
 TARGET_COOKIE: str = os.getenv("TARGET_COOKIE", "").strip()
 
+# 浏览器持久化登录目录（统一隔离在 output/ 之外，后续所有浏览器爬虫默认持久化）
+_raw_profile_root = os.getenv("BROWSER_PROFILE_ROOT", "").strip()
+BROWSER_PROFILE_ROOT: Path = (
+    Path(_raw_profile_root) if _raw_profile_root else Path.home() / ".crawler_profiles"
+)
+
+
+def get_browser_profile_dir(profile_name: str) -> Path:
+    """获取指定站点/任务的持久化 Chrome 用户目录（如 tb_profile / dy_profile）"""
+    path = BROWSER_PROFILE_ROOT / profile_name
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
 # 数据库配置
 MYSQL_CONFIG = {
     "host": os.getenv("MYSQL_HOST", "127.0.0.1"),

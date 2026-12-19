@@ -68,7 +68,7 @@ class OrderTaobaoYslSpider(BaseBrowserOrderSpider):
     # 黄灯人工协同关键配置：必须可见窗口且开启图片（否则登录二维码无法显示）
     HEADLESS = False
     NO_IMGS = False
-    USER_DATA_DIR = config.OUTPUT_DIR / "tb_profile"
+    PROFILE_NAME = "tb_profile"
     LOCAL_PORT = 9522
 
     # 业务搜索配置（可按需修改关键词与过滤开关）

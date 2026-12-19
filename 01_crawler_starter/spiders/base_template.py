@@ -209,16 +209,23 @@ class BaseAsyncOrderSpider(_ExportMixin):
 
 
 class BaseBrowserOrderSpider(_ExportMixin):
-    """【引擎3】DrissionPage 浏览器接口监听接单基类（绕过 JS 加密参数/强动态渲染）"""
+    """【引擎3】DrissionPage 浏览器接口监听接单基类（默认开启持久化登录态，绕过 JS 加密参数/强动态渲染）"""
 
     HEADLESS: bool = False
     NO_IMGS: bool = True
+    PROFILE_NAME: str = ""
     USER_DATA_DIR: Optional[Path] = None
     LOCAL_PORT: Optional[int] = None
 
     def __init__(self, max_pages: int = 3) -> None:
         self.max_pages = max_pages
         self.storage = JsonlCheckpointStorage(self.TASK_NAME)
+
+    def resolve_user_data_dir(self) -> Path:
+        """优先使用显式 USER_DATA_DIR，否则按 PROFILE_NAME/TASK_NAME 落到统一的持久化根目录"""
+        if self.USER_DATA_DIR is not None:
+            return self.USER_DATA_DIR
+        return config.get_browser_profile_dir(self.PROFILE_NAME or self.TASK_NAME)
 
     def crawl(self, browser: BrowserClient) -> None:
         """
@@ -233,13 +240,14 @@ class BaseBrowserOrderSpider(_ExportMixin):
             self.export_deliverables()
             return
 
+        profile_dir = self.resolve_user_data_dir()
         logger.info(
-            f"启动浏览器监听采集 [{self.TASK_NAME}] | 目标页数: {self.max_pages}"
+            f"启动浏览器监听采集 [{self.TASK_NAME}] | 目标页数: {self.max_pages} | 持久化目录: {profile_dir}"
         )
         with BrowserClient(
             headless=self.HEADLESS,
             no_imgs=self.NO_IMGS,
-            user_data_dir=self.USER_DATA_DIR,
+            user_data_dir=profile_dir,
             local_port=self.LOCAL_PORT,
         ) as browser:
             self.crawl(browser)

@@ -42,6 +42,7 @@ copy 01_crawler_starter\.env.example 01_crawler_starter\.env
 4. **安全打包铁律**：对外交付爬虫源码时，在 `01_crawler_starter/` 下运行 `python tools/package_delivery.py --mode source --task <任务名>`，自动剔除 `.env`、`.venv`、`logs/`、`output/`、`scrape_center_benchmark/` 等非交付文件。
 5. **跨机可移植铁律**：写入仓库的任何文档、提示词或脚本均**禁止硬编码本机盘符、用户名或绝对路径**。
 6. **跨平台 Shell 注意**：若在 Windows PowerShell 5.1 下执行命令，不要使用 `&&` 或 `||`，使用 `;` 分隔并检查状态码。
+7. **浏览器持久化铁律**：所有浏览器引擎爬虫（`BaseBrowserOrderSpider` 及 `taobao/`、`douyin/` 等独立站点模板）默认开启登录态持久化，统一调用 `01_crawler_starter/config.py` 的 `get_browser_profile_dir("<site>_profile")`（通过 `.env` 的 `BROWSER_PROFILE_ROOT` 隔离到 `output/` 之外），并提供 `--login` 扫码持久化入口。
 
 ---
 

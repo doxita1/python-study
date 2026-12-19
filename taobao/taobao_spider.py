@@ -31,6 +31,7 @@ if str(STARTER_DIR) not in sys.path:
 
 from loguru import logger  # noqa: E402
 
+import config as starter_config  # noqa: E402
 from utils.async_client import AsyncHttpClient  # noqa: E402
 from utils.browser_client import BrowserClient  # noqa: E402
 from utils.cleaners import (  # noqa: E402
@@ -44,7 +45,7 @@ from utils.storage import DataExporter, JsonlCheckpointStorage  # noqa: E402
 
 MTOP_API_KEYWORD = "wirelessrecommend.recommend"
 TAOBAO_OUTPUT_DIR = TAOBAO_DIR / "output"
-DEFAULT_PROFILE_DIR = STARTER_DIR / "output" / "tb_profile"
+DEFAULT_PROFILE_NAME = "tb_profile"
 
 # 全部可选字段注册表（字段键 -> Excel/CSV 中文表头）
 AVAILABLE_FIELDS: dict[str, str] = {
@@ -187,7 +188,11 @@ class UniversalTaobaoSpider:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.image_dir = self.output_dir / f"{self.cfg.task_name}_images"
         self.schema_sample_path = self.output_dir / f"{self.cfg.task_name}_schema_sample.json"
-        self.profile_dir = Path(self.cfg.profile_dir) if self.cfg.profile_dir else DEFAULT_PROFILE_DIR
+        self.profile_dir = (
+            Path(self.cfg.profile_dir)
+            if self.cfg.profile_dir
+            else starter_config.get_browser_profile_dir(DEFAULT_PROFILE_NAME)
+        )
 
         if self.cfg.fresh:
             for name in (
@@ -662,3 +667,22 @@ class UniversalTaobaoSpider:
             self.crawl()
         if export:
             self.export_deliverables()
+
+
+def login_and_persist(profile_dir: Optional[Path] = None, local_port: int = 9522) -> Path:
+    """打开可见 Chrome 供用户扫码登录淘宝，并将登录态持久化到统一浏览器目录"""
+    target_dir = profile_dir or starter_config.get_browser_profile_dir(DEFAULT_PROFILE_NAME)
+    logger.info(f"启动淘宝登录持久化窗口 | 目录: {target_dir}")
+    with BrowserClient(headless=False, no_imgs=False, user_data_dir=target_dir, local_port=local_port) as browser:
+        browser.page.get("https://www.taobao.com/", timeout=20)
+        print("\n" + "=" * 68)
+        print(f"[淘宝持久化登录] 目录已指向: {target_dir}")
+        print("  1. 请在弹出的 Chrome 窗口中完成淘宝扫码/账号登录；")
+        print("  2. 确认首页已显示你的账号昵称后，回到本终端按【回车键】安全关闭并保存登录态。")
+        print("=" * 68)
+        try:
+            input("登录完成后按回车保存并退出 > ")
+        except EOFError:
+            pass
+    logger.success(f"淘宝登录态已持久化保存至: {target_dir}")
+    return target_dir

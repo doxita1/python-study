@@ -100,14 +100,8 @@ SORT_OUTPUT_CHOICES = (
 
 
 def resolve_default_profile_dir() -> Path:
-    """
-    优先读取 .env 中的 BROWSER_PROFILE_ROOT（用于把 Chrome 缓存目录与 output/ 交付数据分离）；
-    未配置时回退到用户主目录 ~/.crawler_profiles/dy_profile。
-    """
-    env_root = os.getenv("BROWSER_PROFILE_ROOT", "").strip()
-    if env_root:
-        return Path(env_root) / "dy_profile"
-    return Path.home() / ".crawler_profiles" / "dy_profile"
+    """统一通过 01_crawler_starter/config.py 解析持久化浏览器目录（隔离在 output/ 之外）"""
+    return starter_config.get_browser_profile_dir("dy_profile")
 
 
 def parse_douyin_target(target: str) -> tuple[str, str]:
@@ -727,3 +721,23 @@ class UniversalDouyinSpider:
             self.crawl()
         if export:
             self.export_deliverables()
+
+
+def login_and_persist(profile_dir: Optional[Path] = None, local_port: int = 9523) -> Path:
+    """打开可见 Chrome 供用户扫码登录抖音，并将登录态持久化到统一浏览器目录（抓几百条大博主必备）"""
+    target_dir = profile_dir or resolve_default_profile_dir()
+    logger.info(f"启动抖音登录持久化窗口 | 目录: {target_dir}")
+    with BrowserClient(headless=False, no_imgs=False, user_data_dir=target_dir, local_port=local_port) as browser:
+        browser.page.get("https://www.douyin.com/", timeout=20)
+        print("\n" + "=" * 68)
+        print(f"[抖音持久化登录] 目录已指向: {target_dir}")
+        print("  1. 请在弹出的 Chrome 窗口中用手机抖音扫码登录；")
+        print("  2. 确认页面右上角已显示你的头像后，回到本终端按【回车键】安全关闭并保存登录态；")
+        print("  3. 后续运行 run.py 抓几百/上千条作品的大博主时将自动复用本次登录态。")
+        print("=" * 68)
+        try:
+            input("登录完成后按回车保存并退出 > ")
+        except EOFError:
+            pass
+    logger.success(f"抖音登录态已持久化保存至: {target_dir}")
+    return target_dir

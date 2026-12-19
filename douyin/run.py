@@ -33,6 +33,7 @@ from douyin_spider import (  # noqa: E402
     SORT_OUTPUT_CHOICES,
     DouyinTaskConfig,
     UniversalDouyinSpider,
+    login_and_persist,
 )
 
 
@@ -47,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="抖音博主作品通用采集模板（支持视频/精选/主页链接、自定义字段、互动量/日期筛选与排序导出）"
     )
     p.add_argument("--list-fields", action="store_true", help="打印全部 20 个可选字段名及中文含义后退出")
+    p.add_argument("--login", action="store_true", help="打开持久化 Chrome 窗口扫码登录抖音并保存登录态（抓大博主必备）")
     p.add_argument("--config", type=str, default="", help="JSON 任务配置文件路径（如 presets/creator_danrenjuan.json）")
 
     # 核心采集参数
@@ -97,6 +99,11 @@ def main() -> None:
         print("全部可选导出字段（用 --fields a,b,c 或在 JSON 的 fields 数组中填写英文键）：")
         for key, label in AVAILABLE_FIELDS.items():
             print(f"  {key:<18} -> {label}")
+        return
+
+    if args.login:
+        setup_logger(task_name="douyin_login")
+        login_and_persist()
         return
 
     if args.config:

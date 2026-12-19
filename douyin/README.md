@@ -10,6 +10,7 @@
 - **本模板的商业接单高性价比方案**：用 `DrissionPage` 驱动 Chrome 在网络层直接截获官方结构化 JSON 接口（`/aweme/v1/web/aweme/detail/`、`/aweme/v1/web/user/profile/other/`、`/aweme/v1/web/aweme/post/`），拿到完整互动数据（点赞、评论、收藏、分享、推荐数、发布时间、作品永久链接与带时效播放直链）后自动清洗导出。
 - **合规边界**：绝不绕过或破解任何滑块/旋转验证码；遇到可见验证或强登录提示会立刻暂停交由人工处理或安全导出已采数据。
 - **浏览器缓存目录隔离**：在 `01_crawler_starter/.env` 中配置 `BROWSER_PROFILE_ROOT` 即可把 Chrome Profile 与 `douyin/output/` 交付数据彻底分开，`output/` 目录干干净净只放表格和封面图。
+- **抓几百条大博主前的持久化登录**：运行 `..\.venv\Scripts\python.exe run.py --login`，在弹出的 Chrome 窗口扫码登录抖音后按回车，登录态会自动持久化保存，后续无限次复用免扫码。
 
 ---
 

@@ -7,7 +7,8 @@
 ## 一、工作原理说明（为什么弹出 Chrome 但不是“暴力扫页面”）
 
 - **不是 DOM 暴力扒网页**：脚本直接从网络层拦截淘宝官方 **MTOP 商品 JSONP 接口**（`wirelessrecommend.recommend`，`appId=34385`），拿到完整结构化 JSON 数据后再做字段裁剪、商家/价格/销量筛选与导出。
-- **为什么会启动 Chrome**：淘宝 MTOP 接口强校验前端动态签名（`_m_h5_tk` + `sign` + 霸下风控参数），纯 `requests` 会立刻报 `RGV587`。用 `DrissionPage` 复用你本人在 `01_crawler_starter/output/tb_profile` 保存的合法登录态，既不需要手扣几十万行混淆 JS，也能在遇到登录/验证提示时安全暂停交给你本人处理（绝不自动绕过验证码）。
+- **为什么会启动 Chrome**：淘宝 MTOP 接口强校验前端动态签名（`_m_h5_tk` + `sign` + 霸下风控参数），纯 `requests` 会立刻报 `RGV587`。用 `DrissionPage` 复用统一持久化目录 `BROWSER_PROFILE_ROOT/tb_profile`（与 `output/` 交付目录彻底分离）保存的合法登录态，既不需要手扣几十万行混淆 JS，也能在遇到登录/验证提示时安全暂停交给你本人处理（绝不自动绕过验证码）。
+- **首次登录 / 登录失效一键持久化**：运行 `..\.venv\Scripts\python.exe run.py --login`，在弹出窗口扫码登录一次按回车即可长期复用。
 
 ---
 
