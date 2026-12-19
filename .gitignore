@@ -20,6 +20,7 @@ npm-debug.log*
 
 # IDE & 系统垃圾文件
 .idea/
+.openidea/
 .vscode/
 .DS_Store
 Thumbs.db

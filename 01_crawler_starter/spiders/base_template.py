@@ -75,7 +75,9 @@ class BaseOrderSpider(_ExportMixin):
         new_count = 0
 
         with HttpClient(proxy_provider=self.proxy_pool.get_proxy) as client:
-            for page in tqdm(range(1, self.max_pages + 1), desc=f"{self.TASK_NAME} 进度"):
+            for page in tqdm(
+                range(1, self.max_pages + 1), desc=f"{self.TASK_NAME} 进度"
+            ):
                 try:
                     raw_items = self.fetch_list_page(client, page)
                 except Exception as exc:
@@ -88,18 +90,24 @@ class BaseOrderSpider(_ExportMixin):
                     break
 
                 for item in raw_items:
-                    unique_key = str(item.get(self.DEDUP_KEY) or item.get("item_id") or "")
+                    unique_key = str(
+                        item.get(self.DEDUP_KEY) or item.get("item_id") or ""
+                    )
                     if unique_key and self.storage.is_seen(unique_key):
                         continue
                     try:
                         full_item = self.enrich_detail(client, item)
-                        if self.storage.save_item(full_item, unique_key=unique_key or None):
+                        if self.storage.save_item(
+                            full_item, unique_key=unique_key or None
+                        ):
                             new_count += 1
                     except Exception as exc:
                         logger.warning(f"单条处理失败 [{unique_key}]: {exc}")
                         self.storage.record_failure(unique_key, str(exc))
 
-        logger.info(f"同步采集完成 | 本次新增: {new_count} 条 | 累计失败记录: {self.storage.count_failures()} 条")
+        logger.info(
+            f"同步采集完成 | 本次新增: {new_count} 条 | 累计失败记录: {self.storage.count_failures()} 条"
+        )
         if export:
             self.export_deliverables()
 
@@ -107,7 +115,9 @@ class BaseOrderSpider(_ExportMixin):
 class BaseAsyncOrderSpider(_ExportMixin):
     """【引擎2】异步高并发接单基类（aiohttp + Semaphore + 断点续爬）"""
 
-    def __init__(self, max_pages: int = 3, concurrency: int = config.CONCURRENCY) -> None:
+    def __init__(
+        self, max_pages: int = 3, concurrency: int = config.CONCURRENCY
+    ) -> None:
         self.max_pages = max_pages
         self.concurrency = concurrency
         self.storage = JsonlCheckpointStorage(self.TASK_NAME)
@@ -118,17 +128,25 @@ class BaseAsyncOrderSpider(_ExportMixin):
             password=config.PROXY_PASS,
         )
 
-    async def fetch_list_page(self, client: AsyncHttpClient, page: int) -> list[dict[str, Any]]:
+    async def fetch_list_page(
+        self, client: AsyncHttpClient, page: int
+    ) -> list[dict[str, Any]]:
         raise NotImplementedError("请在子类中实现 async def fetch_list_page")
 
-    async def enrich_detail(self, client: AsyncHttpClient, item: dict[str, Any]) -> dict[str, Any]:
+    async def enrich_detail(
+        self, client: AsyncHttpClient, item: dict[str, Any]
+    ) -> dict[str, Any]:
         return item
 
     async def _run_async(self) -> int:
         new_count = 0
-        async with AsyncHttpClient(concurrency=self.concurrency, proxy_pool=self.proxy_pool) as client:
+        async with AsyncHttpClient(
+            concurrency=self.concurrency, proxy_pool=self.proxy_pool
+        ) as client:
             # 1. 并发拉取所有列表页
-            page_tasks = [self.fetch_list_page(client, p) for p in range(1, self.max_pages + 1)]
+            page_tasks = [
+                self.fetch_list_page(client, p) for p in range(1, self.max_pages + 1)
+            ]
             page_results = await asyncio.gather(*page_tasks, return_exceptions=True)
 
             pending_items: list[dict[str, Any]] = []
@@ -138,7 +156,9 @@ class BaseAsyncOrderSpider(_ExportMixin):
                     self.storage.record_failure(f"list_page_{idx}", str(res))
                     continue
                 for item in res:
-                    unique_key = str(item.get(self.DEDUP_KEY) or item.get("item_id") or "")
+                    unique_key = str(
+                        item.get(self.DEDUP_KEY) or item.get("item_id") or ""
+                    )
                     if unique_key and self.storage.is_seen(unique_key):
                         continue
                     pending_items.append(item)
@@ -151,14 +171,22 @@ class BaseAsyncOrderSpider(_ExportMixin):
                 unique_key = str(item.get(self.DEDUP_KEY) or item.get("item_id") or "")
                 try:
                     full_item = await self.enrich_detail(client, item)
-                    return self.storage.save_item(full_item, unique_key=unique_key or None)
+                    return self.storage.save_item(
+                        full_item, unique_key=unique_key or None
+                    )
                 except Exception as exc:
                     logger.warning(f"详情处理失败 [{unique_key}]: {exc}")
                     self.storage.record_failure(unique_key, str(exc))
                     return False
 
-            detail_tasks = [asyncio.create_task(_handle_one(it)) for it in pending_items]
-            for coro in tqdm(asyncio.as_completed(detail_tasks), total=len(detail_tasks), desc=f"{self.TASK_NAME} 异步采集"):
+            detail_tasks = [
+                asyncio.create_task(_handle_one(it)) for it in pending_items
+            ]
+            for coro in tqdm(
+                asyncio.as_completed(detail_tasks),
+                total=len(detail_tasks),
+                desc=f"{self.TASK_NAME} 异步采集",
+            ):
                 if await coro:
                     new_count += 1
         return new_count
@@ -169,9 +197,13 @@ class BaseAsyncOrderSpider(_ExportMixin):
             self.export_deliverables()
             return
 
-        logger.info(f"启动异步采集 [{self.TASK_NAME}] | 目标页数: {self.max_pages} | 并发数: {self.concurrency}")
+        logger.info(
+            f"启动异步采集 [{self.TASK_NAME}] | 目标页数: {self.max_pages} | 并发数: {self.concurrency}"
+        )
         new_count = asyncio.run(self._run_async())
-        logger.info(f"异步采集完成 | 本次新增: {new_count} 条 | 累计失败记录: {self.storage.count_failures()} 条")
+        logger.info(
+            f"异步采集完成 | 本次新增: {new_count} 条 | 累计失败记录: {self.storage.count_failures()} 条"
+        )
         if export:
             self.export_deliverables()
 
@@ -201,7 +233,9 @@ class BaseBrowserOrderSpider(_ExportMixin):
             self.export_deliverables()
             return
 
-        logger.info(f"启动浏览器监听采集 [{self.TASK_NAME}] | 目标页数: {self.max_pages}")
+        logger.info(
+            f"启动浏览器监听采集 [{self.TASK_NAME}] | 目标页数: {self.max_pages}"
+        )
         with BrowserClient(
             headless=self.HEADLESS,
             no_imgs=self.NO_IMGS,

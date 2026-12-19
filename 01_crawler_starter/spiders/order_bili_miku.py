@@ -23,17 +23,16 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import Any, Optional
 
+import config
 from loguru import logger
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
-
-import config
-from spiders.base_template import BaseOrderSpider
 from utils.async_client import AsyncHttpClient
 from utils.cleaners import clean_text, safe_filename
 from utils.http_client import HttpClient
 from utils.storage import DataExporter
 
+from spiders.base_template import BaseOrderSpider
 
 FIGURE_CATE_MAP: dict[int, str] = {
     2313: "比例手办",

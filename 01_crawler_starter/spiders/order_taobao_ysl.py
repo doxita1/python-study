@@ -26,10 +26,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Optional
 from urllib.parse import quote
 
-from loguru import logger
-
 import config
-from spiders.base_template import BaseBrowserOrderSpider
+from loguru import logger
 from utils.async_client import AsyncHttpClient
 from utils.browser_client import BrowserClient
 from utils.cleaners import (
@@ -40,6 +38,8 @@ from utils.cleaners import (
     strip_html_tags,
 )
 from utils.storage import DataExporter
+
+from spiders.base_template import BaseBrowserOrderSpider
 
 YSL_KEYWORDS = ("ysl", "圣罗兰", "yves saint laurent")
 MTOP_API_KEYWORD = "wirelessrecommend.recommend"

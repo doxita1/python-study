@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Optional
-
-from DrissionPage import ChromiumOptions, ChromiumPage
-from loguru import logger
+from typing import Any, Optional
 
 import config
+from DrissionPage import ChromiumOptions, ChromiumPage
+from loguru import logger
 
 JSONP_RE = re.compile(r"^[^(]+\((.*)\)\s*;?\s*$", re.DOTALL)
 
@@ -39,7 +39,9 @@ class BrowserClient:
             co.headless(True)
         if no_imgs:
             co.no_imgs(True)
-        effective_proxy = (proxy_url if proxy_url is not None else config.PROXY_URL).strip()
+        effective_proxy = (
+            proxy_url if proxy_url is not None else config.PROXY_URL
+        ).strip()
         if effective_proxy:
             co.set_proxy(effective_proxy)
         if user_data_dir:

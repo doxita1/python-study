@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import random
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
 
 import aiofiles
 import aiohttp
-from loguru import logger
-
 import config
+from loguru import logger
+from yarl import URL
+
 from utils.proxy_pool import ProxyPool
 
 
@@ -23,7 +25,7 @@ class AsyncHttpClient:
     - 内置 download_files_batch()，一键全异步并发下载百张/千张商品图或 PDF。
     """
 
-    RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
+    RETRY_STATUS_CODES = {429, 500, 502, 503, 504}  # noqa: RUF012
 
     def __init__(
         self,
@@ -87,7 +89,9 @@ class AsyncHttpClient:
     ) -> Any:
         """发送异步请求，return_type 支持 'text' / 'json' / 'bytes'"""
         if self._session is None:
-            raise RuntimeError("请使用 `async with AsyncHttpClient() as client:` 上下文管理器")
+            raise RuntimeError(
+                "请使用 `async with AsyncHttpClient() as client:` 上下文管理器"
+            )
 
         last_exc: Optional[Exception] = None
         for attempt in range(1, self.max_retries + 1):
@@ -95,7 +99,10 @@ class AsyncHttpClient:
             async with self.semaphore:
                 await self._sleep_jitter()
                 try:
-                    async with self._session.request(method, url, proxy=proxy, **kwargs) as resp:
+                    req_url: Any = URL(url, encoded=True) if ("%" in url and " " not in url) else url
+                    async with self._session.request(
+                        method, req_url, proxy=proxy, **kwargs
+                    ) as resp:
                         if resp.status in self.RETRY_STATUS_CODES:
                             if proxy:
                                 self.proxy_pool.drop_proxy(proxy)
@@ -116,8 +123,10 @@ class AsyncHttpClient:
                     if proxy:
                         self.proxy_pool.drop_proxy(proxy)
                     if attempt < self.max_retries:
-                        backoff = min(2 ** attempt, 12) + random.uniform(0, 0.5)
-                        logger.warning(f"异步请求重试 {attempt}/{self.max_retries} -> {url} ({exc})")
+                        backoff = min(2**attempt, 12) + random.uniform(0, 0.5)
+                        logger.warning(
+                            f"异步请求重试 {attempt}/{self.max_retries} -> {url} ({exc})"
+                        )
                         await asyncio.sleep(backoff)
 
         logger.error(f"异步请求最终失败 [{method}] {url} | 原因: {last_exc}")
@@ -132,7 +141,9 @@ class AsyncHttpClient:
     async def post_json(self, url: str, **kwargs: Any) -> Any:
         return await self.fetch("POST", url, return_type="json", **kwargs)
 
-    async def download_file(self, url: str, save_path: Path, skip_existing: bool = True) -> bool:
+    async def download_file(
+        self, url: str, save_path: Path, skip_existing: bool = True
+    ) -> bool:
         """异步下载单个图片/PDF/附件"""
         if skip_existing and save_path.exists() and save_path.stat().st_size > 0:
             return True
@@ -153,7 +164,9 @@ class AsyncHttpClient:
     ) -> tuple[int, int]:
         """并发批量下载媒体资源，返回 (成功数, 失败数)"""
         tasks = [
-            asyncio.create_task(self.download_file(url, path, skip_existing=skip_existing))
+            asyncio.create_task(
+                self.download_file(url, path, skip_existing=skip_existing)
+            )
             for url, path in url_path_pairs
         ]
         if not tasks:

@@ -37,9 +37,13 @@ class Spa1MoviesAsyncSpider(BaseAsyncOrderSpider):
     }
     TEXT_COLUMNS = ["影片ID"]
 
-    async def fetch_list_page(self, client: AsyncHttpClient, page: int) -> list[dict[str, Any]]:
+    async def fetch_list_page(
+        self, client: AsyncHttpClient, page: int
+    ) -> list[dict[str, Any]]:
         offset = (page - 1) * self.PAGE_SIZE
-        data = await client.get_json(self.LIST_API, params={"limit": self.PAGE_SIZE, "offset": offset})
+        data = await client.get_json(
+            self.LIST_API, params={"limit": self.PAGE_SIZE, "offset": offset}
+        )
 
         items: list[dict[str, Any]] = []
         for row in data.get("results", []):
@@ -63,7 +67,9 @@ class Spa1MoviesAsyncSpider(BaseAsyncOrderSpider):
             )
         return items
 
-    async def enrich_detail(self, client: AsyncHttpClient, item: dict[str, Any]) -> dict[str, Any]:
+    async def enrich_detail(
+        self, client: AsyncHttpClient, item: dict[str, Any]
+    ) -> dict[str, Any]:
         detail = await client.get_json(item["url"])
         item["drama"] = clean_text(detail.get("drama"))
         return item

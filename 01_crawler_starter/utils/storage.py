@@ -10,13 +10,12 @@ import re
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
+import config
 import pandas as pd
 from loguru import logger
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
-
-import config
 
 # Excel 非法 XML 控制字符正则（防止 openpyxl 写入时抛出 IllegalCharacterError）
 ILLEGAL_EXCEL_CHARS_RE = re.compile(r"[\x00-\x08\x0b-\x0c\x0e-\x1f]")
@@ -54,7 +53,9 @@ class JsonlCheckpointStorage:
         self.failed_path = self.output_dir / f"{task_name}_failed.txt"
 
         self.seen_keys: set[str] = self._load_seen()
-        logger.info(f"初始化断点存储 [{task_name}] | 已有历史去重记录: {len(self.seen_keys)} 条")
+        logger.info(
+            f"初始化断点存储 [{task_name}] | 已有历史去重记录: {len(self.seen_keys)} 条"
+        )
 
     def _load_seen(self) -> set[str]:
         if not self.seen_path.exists():
@@ -138,7 +139,9 @@ class DataExporter:
         if not items:
             raise ValueError("没有可导出的数据记录！")
 
-        cleaned_rows = [{k: clean_cell_value(v) for k, v in row.items()} for row in items]
+        cleaned_rows = [
+            {k: clean_cell_value(v) for k, v in row.items()} for row in items
+        ]
         df = pd.DataFrame(cleaned_rows)
 
         before_count = len(df)
@@ -168,7 +171,8 @@ class DataExporter:
         # 2. 导出 Excel 并美化排版
         df.to_excel(xlsx_path, index=False, engine="openpyxl")
         renamed_text_cols = {
-            column_rename.get(c, c) if column_rename else c for c in (text_columns or ())
+            column_rename.get(c, c) if column_rename else c
+            for c in (text_columns or ())
         }
         cls._style_workbook(xlsx_path, text_columns=renamed_text_cols)
 
@@ -215,7 +219,9 @@ class DataExporter:
             empty_mask = series.isna() | (series.astype(str).str.strip() == "")
             empty_cnt = int(empty_mask.sum())
             fill_rate = ((total - empty_cnt) / total * 100) if total else 0.0
-            lines.append(f"  {col:<18} | 非空: {total - empty_cnt:>6} | 缺失: {empty_cnt:>5} | 完整率: {fill_rate:5.1f}%")
+            lines.append(
+                f"  {col:<18} | 非空: {total - empty_cnt:>6} | 缺失: {empty_cnt:>5} | 完整率: {fill_rate:5.1f}%"
+            )
         lines.append("======================================================")
         report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -225,7 +231,9 @@ class DataExporter:
         ws = wb.active
         ws.title = "采集数据"
 
-        header_fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
+        header_fill = PatternFill(
+            start_color="1F4E78", end_color="1F4E78", fill_type="solid"
+        )
         header_font = Font(name="微软雅黑", size=11, bold=True, color="FFFFFF")
         body_font = Font(name="微软雅黑", size=10)
 
@@ -240,7 +248,9 @@ class DataExporter:
             cell.font = header_font
             cell.alignment = Alignment(horizontal="center", vertical="center")
 
-        for col_idx, col_cells in enumerate(ws.iter_cols(min_row=1, max_row=ws.max_row), start=1):
+        for col_idx, col_cells in enumerate(
+            ws.iter_cols(min_row=1, max_row=ws.max_row), start=1
+        ):
             col_name = headers[col_idx - 1]
             max_width = cls._estimate_display_width(col_name) + 4
             for cell in col_cells[1:]:
@@ -250,9 +260,13 @@ class DataExporter:
                     cell.number_format = "@"
                 val_str = str(cell.value or "")
                 first_line = val_str.splitlines()[0] if val_str else ""
-                max_width = max(max_width, min(cls._estimate_display_width(first_line) + 3, 55))
+                max_width = max(
+                    max_width, min(cls._estimate_display_width(first_line) + 3, 55)
+                )
 
-            ws.column_dimensions[get_column_letter(col_idx)].width = max(10, min(max_width, 55))
+            ws.column_dimensions[get_column_letter(col_idx)].width = max(
+                10, min(max_width, 55)
+            )
 
         wb.save(xlsx_path)
 
@@ -293,7 +307,9 @@ class DataExporter:
         local_img_col_idx += 1
 
         header_cell = ws.cell(row=1, column=1, value=preview_col_name)
-        header_cell.fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
+        header_cell.fill = PatternFill(
+            start_color="1F4E78", end_color="1F4E78", fill_type="solid"
+        )
         header_cell.font = Font(name="微软雅黑", size=11, bold=True, color="FFFFFF")
         header_cell.alignment = Alignment(horizontal="center", vertical="center")
         ws.column_dimensions["A"].width = 16
@@ -306,7 +322,9 @@ class DataExporter:
         try:
             for row_idx in range(2, ws.max_row + 1):
                 ws.row_dimensions[row_idx].height = row_height
-                rel_img = str(ws.cell(row=row_idx, column=local_img_col_idx).value or "").strip()
+                rel_img = str(
+                    ws.cell(row=row_idx, column=local_img_col_idx).value or ""
+                ).strip()
                 if not rel_img:
                     continue
                 img_path = Path(rel_img)
@@ -328,14 +346,18 @@ class DataExporter:
                         ws.add_image(xl_img, f"A{row_idx}")
                         embedded_count += 1
                 except Exception as exc:
-                    logger.warning(f"第 {row_idx} 行缩略图生成失败 ({img_path.name}): {exc}")
+                    logger.warning(
+                        f"第 {row_idx} 行缩略图生成失败 ({img_path.name}): {exc}"
+                    )
 
             wb.save(xlsx_path)
         finally:
             for buf in buffers:
                 buf.close()
 
-        logger.success(f"Excel 已嵌入 {embedded_count} 张商品缩略图 -> {xlsx_path.name}")
+        logger.success(
+            f"Excel 已嵌入 {embedded_count} 张商品缩略图 -> {xlsx_path.name}"
+        )
         return embedded_count
 
 
@@ -347,7 +369,9 @@ class MySQLSink:
         from dbutils.pooled_db import PooledDB
 
         self.table_name = table_name
-        self.pool = PooledDB(creator=pymysql, maxconnections=8, blocking=True, **config.MYSQL_CONFIG)
+        self.pool = PooledDB(
+            creator=pymysql, maxconnections=8, blocking=True, **config.MYSQL_CONFIG
+        )
 
     def ensure_table(self, create_sql: str) -> None:
         conn = self.pool.connection()
@@ -387,7 +411,9 @@ class MongoSink:
         self.client = pymongo.MongoClient(config.MONGO_URI)
         self.collection = self.client[config.MONGO_DB][collection_name]
 
-    def upsert_many(self, items: list[dict[str, Any]], unique_field: str = "url") -> int:
+    def upsert_many(
+        self, items: list[dict[str, Any]], unique_field: str = "url"
+    ) -> int:
         from pymongo import UpdateOne
 
         ops = []
@@ -400,7 +426,9 @@ class MongoSink:
             return 0
         result = self.collection.bulk_write(ops, ordered=False)
         total = result.upserted_count + result.modified_count
-        logger.success(f"MongoDB 写入完成 | 新增 {result.upserted_count} / 更新 {result.modified_count}")
+        logger.success(
+            f"MongoDB 写入完成 | 新增 {result.upserted_count} / 更新 {result.modified_count}"
+        )
         return total
 
     def close(self) -> None:

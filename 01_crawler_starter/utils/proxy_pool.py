@@ -7,10 +7,9 @@ import time
 from collections import deque
 from typing import Optional
 
+import config
 import requests
 from loguru import logger
-
-import config
 
 
 class ProxyPool:
@@ -29,7 +28,9 @@ class ProxyPool:
         password: str = "",
         ttl_seconds: int = 50,
     ) -> None:
-        self.tunnel_url = (tunnel_url if tunnel_url is not None else config.PROXY_URL).strip()
+        self.tunnel_url = (
+            tunnel_url if tunnel_url is not None else config.PROXY_URL
+        ).strip()
         self.api_url = (api_url or "").strip()
         self.username = username.strip()
         self.password = password.strip()
@@ -53,7 +54,9 @@ class ProxyPool:
         try:
             resp = requests.get(self.api_url, timeout=8)
             resp.raise_for_status()
-            lines = [ln.strip() for ln in resp.text.splitlines() if ln.strip() and ":" in ln]
+            lines = [
+                ln.strip() for ln in resp.text.splitlines() if ln.strip() and ":" in ln
+            ]
             expire_at = time.time() + self.ttl_seconds
             for ln in lines:
                 self._pool.append((self._format_proxy(ln), expire_at))

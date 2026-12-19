@@ -83,8 +83,16 @@ class Ssr1MoviesSpider(BaseOrderSpider):
             movie_id = id_match.group(1) if id_match else ""
 
             title_cn, title_en = self._split_title(raw_title)
-            categories = [c.strip() for c in card.css(".categories button span::text").getall() if c.strip()]
-            info_spans = [s.strip() for s in card.css(".info span::text").getall() if s.strip() and s.strip() != "/"]
+            categories = [
+                c.strip()
+                for c in card.css(".categories button span::text").getall()
+                if c.strip()
+            ]
+            info_spans = [
+                s.strip()
+                for s in card.css(".info span::text").getall()
+                if s.strip() and s.strip() != "/"
+            ]
 
             regions = info_spans[0] if info_spans else ""
             duration_min = self._extract_minutes(info_spans)
