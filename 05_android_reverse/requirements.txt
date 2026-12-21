@@ -1,0 +1,23 @@
+# 05_android_reverse Python 核心依赖（与仓库根目录 .venv 共享）
+# 推荐安装命令（使用 uv 并把缓存指向外部目录）：
+#   $env:UV_CACHE_DIR = "<外部软件目录>/uv/cache"
+#   uv pip install --python .venv/Scripts/python.exe -r 05_android_reverse/requirements.txt
+
+# 1. 基础加解密、网络请求与配置（本地 100% 离线实验 A1-A8 与闯关 AC01-AC05 必装）
+pycryptodome>=3.20.0
+cryptography>=42.0.0
+gmssl>=3.2.2
+requests>=2.31.0
+aiohttp>=3.9.0
+python-dotenv>=1.0.0
+openpyxl>=3.1.0
+
+# 2. 真机/模拟器 ADB 自动化控制（可选，但推荐安装）
+adbutils>=2.5.0
+
+# 3. 真机动态 Hook 套件（可选，按需安装！）
+# ★ 重要避坑提示：电脑端 `frida` 版本必须与手机端 `/data/local/tmp/frida-server` 主次版本完全一致！
+#    例如手机运行 frida-server-16.2.1-android-arm64，则电脑端需锁定：
+#      uv pip install --python .venv/Scripts/python.exe "frida==16.2.1" "frida-tools==12.3.0"
+#    如需交互式命令行探测工具 Objection，可额外安装：
+#      uv pip install --python .venv/Scripts/python.exe objection
