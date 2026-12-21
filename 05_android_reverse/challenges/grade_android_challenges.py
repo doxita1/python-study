@@ -2,16 +2,16 @@
 安卓逆向交互式排错闯关自动判分器（grade_android_challenges.py）
 
 功能：
-  - `--mode=buggy`    : 运行 20 道安卓/iOS 高频踩坑题的 `buggy_*` 起手代码，验证每道题准确触发预期 Bug，
+  - `--mode=buggy`    : 运行 25 道安卓/iOS 高频踩坑题的 `buggy_*` 起手代码，验证每道题准确触发预期 Bug，
                         并自动定位首个字符分叉位置（First Divergence）给出排错线索！
-  - `--mode=solution` : 运行 20 道题的 `fixed_*` 参考答案（默认模式），校验 20/20 全部通过！
-  - `--challenge N`   : 只运行第 N 关（1~20），适合动手改写 `buggy_*` 时反复即时验证；
+  - `--mode=solution` : 运行 25 道题的 `fixed_*` 参考答案（默认模式），校验 25/25 全部通过！
+  - `--challenge N`   : 只运行第 N 关（1~25），适合动手改写 `buggy_*` 时反复即时验证；
   - `--show-hint`     : 显示对应关卡的排错提示与修复要点。
 
 用法示例（Windows PowerShell）：
   .\\.venv\\Scripts\\python.exe 05_android_reverse/challenges/grade_android_challenges.py --mode=buggy
   .\\.venv\\Scripts\\python.exe 05_android_reverse/challenges/grade_android_challenges.py --mode=solution
-  .\\.venv\\Scripts\\python.exe 05_android_reverse/challenges/grade_android_challenges.py --challenge 16 --mode=buggy --show-hint
+  .\\.venv\\Scripts\\python.exe 05_android_reverse/challenges/grade_android_challenges.py --challenge 21 --mode=buggy --show-hint
 """
 
 from __future__ import annotations
@@ -47,6 +47,11 @@ CHALLENGE_SPECS: list[tuple[int, str, str, str]] = [
     (18, "challenge_18_native_custom_b64_table", "buggy_decode_custom_b64", "fixed_decode_custom_b64"),
     (19, "challenge_19_ios_keychain_base64_and_nonce", "buggy_open_swift_sealedbox", "fixed_open_swift_sealedbox"),
     (20, "challenge_20_dex_uleb128_and_signed_shift", "buggy_ushr_mix", "fixed_ushr_mix"),
+    (21, "challenge_21_hermes_and_rn_unicode_escape", "buggy_rn_sign", "fixed_rn_sign"),
+    (22, "challenge_22_okhttp_clock_skew_and_nonce", "buggy_build_two_requests", "fixed_build_two_requests"),
+    (23, "challenge_23_android_axml_utf8_vs_utf16", "buggy_parse_string_pool", "fixed_parse_string_pool"),
+    (24, "challenge_24_java_hmac_key_charset_trap", "buggy_hmac_sign", "fixed_hmac_sign"),
+    (25, "challenge_25_ios_nsdata_hex_and_url_safe", "buggy_ios_token", "fixed_ios_token"),
 ]
 
 
@@ -118,19 +123,19 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    parser = argparse.ArgumentParser(description="安卓逆向交互式排错闯关自动判分器 (AC01-AC20)")
+    parser = argparse.ArgumentParser(description="安卓逆向交互式排错闯关自动判分器 (AC01-AC25)")
     parser.add_argument(
         "--mode",
         choices=["solution", "buggy"],
         default="solution",
-        help="solution（默认，校验 20/20 参考答案通过）| buggy（运行含 Bug 起手代码并打印分叉定位）",
+        help="solution（默认，校验 25/25 参考答案通过）| buggy（运行含 Bug 起手代码并打印分叉定位）",
     )
     parser.add_argument(
         "--challenge",
         type=int,
-        choices=list(range(1, 21)),
+        choices=list(range(1, 26)),
         default=None,
-        help="只运行指定关卡编号（1~20）",
+        help="只运行指定关卡编号（1~25）",
     )
     parser.add_argument(
         "--show-hint",

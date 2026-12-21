@@ -15,6 +15,7 @@ from .java_byte_diff import (
     inspect_java_bytes,
     java_signed_bytes_to_bytes,
 )
+from .mobile_capture_triage import analyze_mobile_capture, format_mobile_handoff
 from .smali_and_jni_helper import (
     format_arm64_jni_args,
     java_to_jni,
@@ -26,12 +27,14 @@ __all__ = [
     "FridaBridgeError",
     "FridaRpcClient",
     "LocalMockRpcBridge",
+    "analyze_mobile_capture",
     "build_synthetic_apk",
     "bytes_to_java_signed_list",
     "diagnose_android_diff",
     "format_apk_report",
     "format_arm64_jni_args",
     "format_manifest_report",
+    "format_mobile_handoff",
     "inspect_apk",
     "inspect_apk_manifest",
     "inspect_dex_bytes",

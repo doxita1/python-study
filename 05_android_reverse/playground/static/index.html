@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>零真机 100% 离线安卓 &amp; iOS 逆向仿真演练工作台（6 关版）</title>
+  <title>零真机 100% 离线安卓 &amp; iOS 逆向仿真演练工作台（8 关版）</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -135,8 +135,8 @@
 <body>
   <header>
     <div>
-      <h1>零真机离线安卓 &amp; iOS 逆向仿真演练工作台（6 关版）</h1>
-      <p>100% 本地离线 · 零 Root 手机 · 零外部 CDN · 交互演练 APK 体检 / Smali 单步 / Frida 算法助手 / ARM64 SO / Unidbg / 双端 RPC</p>
+      <h1>零真机离线安卓 &amp; iOS 逆向仿真演练工作台（8 关版）</h1>
+      <p>100% 本地离线 · 零 Root 手机 · 零外部 CDN · 交互演练 APK / Smali / 算法助手 / ARM64 SO / Unidbg / 双端 RPC / Flutter+gRPC / Swift CryptoKit</p>
     </div>
     <button class="btn" id="btnTheme" type="button">切换 深色 / 浅色 主题</button>
   </header>
@@ -216,6 +216,31 @@
         <button class="btn btn-primary" id="btnDrill6Ok" type="button">调 RPC 主动加签 (200)</button>
       </div>
       <pre id="outDrill6">等待触发双端 RPC 主动调用...</pre>
+    </section>
+
+    <!-- Drill 7 -->
+    <section class="card">
+      <div><span class="badge">Drill 7</span><span class="badge">Flutter Dart + Mobile gRPC</span><h2><code>jsonEncode</code> 紧凑 UTF-8 与 gRPC 5 字节帧头检验</h2></div>
+      <p class="desc">输入中文对比 Python 默认 <code>\uXXXX</code> 验签踩坑 <code>403</code>、未剥离 gRPC <code>[flags 1B + len 4B]</code> 帧头 <code>403</code> 与双项精确通关 <code>200</code>。</p>
+      <div class="controls">
+        <label>关键词 <input id="d7Keyword" type="text" value="旗舰耳机" style="width:105px" /></label>
+        <button class="btn btn-danger" id="btnDrill7BadJson" type="button">Python 默认 JSON 坑 (403)</button>
+        <button class="btn btn-danger" id="btnDrill7BadGrpc" type="button">未剥 5B gRPC 头 (403)</button>
+        <button class="btn btn-primary" id="btnDrill7Ok" type="button">紧凑 UTF-8 + 剥头 (200)</button>
+      </div>
+      <pre id="outDrill7">等待触发 Flutter JSON 与 gRPC 5 字节帧头演练...</pre>
+    </section>
+
+    <!-- Drill 8 -->
+    <section class="card">
+      <div><span class="badge">Drill 8</span><span class="badge">iOS Swift CryptoKit</span><h2><code>AES.GCM.SealedBox.combined</code> (<code>nonce12||ct||tag16</code>) 切片器</h2></div>
+      <p class="desc">对比错把 Swift 组合密文当 <code>ct||tag||nonce</code> 切片 <code>403</code>、篡改 1 bit AuthTag <code>403</code> 与严格 <code>[:12]/[12:-16]/[-16:]</code> 解密 <code>200</code>。</p>
+      <div class="controls">
+        <button class="btn btn-danger" id="btnDrill8BadSlice" type="button">切片顺序错误 (403)</button>
+        <button class="btn btn-danger" id="btnDrill8BadTag" type="button">篡改 AuthTag (403)</button>
+        <button class="btn btn-primary" id="btnDrill8Ok" type="button">精确 combined 切片 (200)</button>
+      </div>
+      <pre id="outDrill8">等待触发 Swift CryptoKit SealedBox.combined 切片验算...</pre>
     </section>
   </main>
 

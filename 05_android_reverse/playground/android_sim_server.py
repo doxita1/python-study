@@ -1,20 +1,22 @@
 """
-零真机 100% 离线安卓 & iOS 逆向仿真演练工作台服务端（6 关交互版：android_sim_server.py）
+零真机 100% 离线安卓 & iOS 逆向仿真演练工作台服务端（8 关交互版：android_sim_server.py）
 
-零外部 CDN、零真实手机依赖，启动后在 Chrome 打开 `http://127.0.0.1:8766` 即可交互演练 6 大核心逆向场景：
+零外部 CDN、零真实手机依赖，启动后在 Chrome 打开 `http://127.0.0.1:8766` 即可交互演练 8 大核心逆向场景：
   - Drill 1 (`/api/drill1/apk-triage`, `/verify-sign`) : 实时合成 APK/DEX/ELF64 体检 + MD5 签名校验
   - Drill 2 (`/api/drill2/smali-step`)                 : Smali 寄存器单步仿真 + Java 有符号 byte[] (-128..127) 陷阱
   - Drill 3 (`/api/drill3/algo-helper`)                : Frida「算法助手」日志仿真 + AES-128-CBC + Base64.NO_WRAP 排坑
   - Drill 4 (`/api/drill4/native-so`)                  : ARM64 Native SO `x0..x3` 寄存器 + Hexdump + 小端序 `<I` 校验
   - Drill 5 (`/api/drill5/unidbg-patch`)               : Unidbg `AbstractJni` 补环境逐个消错（勾选 3 回调解锁签名）
   - Drill 6 (`/rpc/sign`, `/api/drill6/rpc-console`)   : Android OkHttp vs iOS `CCHmac` 本地 Frida RPC 联调控制台
+  - Drill 7 (`/api/drill7/flutter-grpc`)               : Flutter `jsonEncode` 紧凑 UTF-8 + Mobile gRPC 5 字节帧头检验
+  - Drill 8 (`/api/drill8/swift-keychain`)             : iOS Swift CryptoKit `SealedBox.combined` (`nonce12||ct||tag16`) 切片校验
 
 用法示例：
   # 1. 启动本地安卓逆向仿真工作台（默认 http://127.0.0.1:8766）
   .venv/Scripts/python.exe 05_android_reverse/playground/android_sim_server.py
   .venv/Scripts/python.exe 05_android_reverse/playground/android_sim_server.py --port 8766
 
-  # 2. 全自动端到端自测（临时端口校验静态资源 200 / 0 外链 CDN / 6 关错误拦截 400|403 / 6 关合法通关 200）
+  # 2. 全自动端到端自测（临时端口校验静态资源 200 / 0 外链 CDN / 8 关错误拦截 400|403 / 8 关合法通关 200）
   .venv/Scripts/python.exe 05_android_reverse/playground/android_sim_server.py --self-test
 """
 
@@ -58,6 +60,10 @@ DRILL3_AES_KEY = b"android_sim_key!"  # 16 bytes
 DRILL3_AES_IV = b"android_sim_iv!!"  # 16 bytes
 DRILL5_REQUIRED_CALLBACKS = ["getPackageName", "getSignatures", "currentTimeMillis"]
 DRILL6_RPC_SECRET = b"mobile_rpc_shared_key_2026"
+DRILL7_FLUTTER_SECRET = b"flutter_grpc_sim_key_2026"
+DRILL8_SWIFT_KEY = hashlib.sha256(b"ios_swift_cryptokit_hkdf_2026").digest()
+DRILL8_SWIFT_NONCE = b"swiftNonce12"  # 12 bytes
+DRILL8_SWIFT_AAD = b"ios.cryptokit.v1"
 
 
 def calc_drill1_md5(page: str, ts: str) -> str:
@@ -174,7 +180,7 @@ class AndroidSimHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/health":
-            self._send_json(200, {"ok": True, "drills": 6, "mode": "offline_android_simulator"})
+            self._send_json(200, {"ok": True, "drills": 8, "mode": "offline_android_simulator"})
             return
 
         # Drill 1a: 实时合成 APK 静态体检（在临时目录构造并销毁，仓库 0 残留）
@@ -429,6 +435,164 @@ class AndroidSimHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "ts": ts, **calc_drill6_rpc_sign(platform, page, ts)})
             return
 
+        # Drill 7: Flutter jsonEncode 紧凑 UTF-8 + Mobile gRPC 5 字节帧头检验
+        if path == "/api/drill7/flutter-grpc":
+            keyword = str(body.get("keyword", "旗舰耳机"))
+            json_mode = str(body.get("json_mode", "dart_compact_utf8"))
+            strip_grpc_prefix = bool(body.get("strip_grpc_prefix", True))
+
+            payload_obj = {"keyword": keyword, "page": 1}
+            dart_json = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":"))
+            py_default_json = json.dumps(payload_obj)
+            expected_sig = hmac.new(DRILL7_FLUTTER_SECRET, dart_json.encode("utf-8"), hashlib.sha256).hexdigest()
+            client_json = dart_json if json_mode == "dart_compact_utf8" else py_default_json
+            client_sig = hmac.new(DRILL7_FLUTTER_SECRET, client_json.encode("utf-8"), hashlib.sha256).hexdigest()
+
+            if client_sig != expected_sig:
+                self._send_json(
+                    403,
+                    {
+                        "drill": 7,
+                        "error": "flutter_json_sig_mismatch",
+                        "dart_canonical_json": dart_json,
+                        "your_python_json": client_json,
+                        "expected_hmac": expected_sig,
+                        "your_hmac": client_sig,
+                        "tip": 'Flutter Dart jsonEncode 默认不转义中文且无空格！Python 必须使用 json.dumps(obj, ensure_ascii=False, separators=(",", ":"))。',
+                    },
+                )
+                return
+
+            # 构造真实的 Mobile gRPC 5 字节帧头 ([flags 1B=0x00][len 4B BE >I]) + 极简 Protobuf Wire (field 1 string) + 0x80 Trailer
+            msg_utf8 = f"gRPC-Item:{keyword}".encode("utf-8")
+            proto_wire = bytes([0x0A, len(msg_utf8)]) + msg_utf8
+            grpc_header = struct.pack(">BI", 0x00, len(proto_wire))
+            trailer_text = b"grpc-status: 0\r\n"
+            trailer_frame = struct.pack(">BI", 0x80, len(trailer_text)) + trailer_text
+            full_frame = grpc_header + proto_wire + trailer_frame
+
+            if not strip_grpc_prefix:
+                self._send_json(
+                    403,
+                    {
+                        "drill": 7,
+                        "error": "grpc_5byte_prefix_not_stripped",
+                        "raw_frame_hex": full_frame.hex(),
+                        "first_5_bytes_hex": grpc_header.hex(),
+                        "protobuf_decode_error": "WireTag 0x00 invalid (field_number=0)! 你直接把 gRPC 5 字节帧头喂给了 Protobuf 解析器。",
+                        "tip": '先执行 `flags, length = struct.unpack(">BI", raw[:5])` 剥离 5 字节头，再解析 `raw[5:5+length]`！',
+                    },
+                )
+                return
+
+            flags, body_len = struct.unpack(">BI", full_frame[:5])
+            body_slice = full_frame[5 : 5 + body_len]
+            decoded_str = body_slice[2 : 2 + body_slice[1]].decode("utf-8")
+            tr_flags, tr_len = struct.unpack(">BI", full_frame[5 + body_len : 10 + body_len])
+            tr_str = full_frame[10 + body_len : 10 + body_len + tr_len].decode("ascii").strip()
+
+            self._send_json(
+                200,
+                {
+                    "drill": 7,
+                    "verified": True,
+                    "dart_canonical_json": dart_json,
+                    "x_flutter_hmac": expected_sig,
+                    "grpc_frame": {
+                        "header_5b_hex": grpc_header.hex(),
+                        "flags": f"0x{flags:02x} (Data Frame, uncompressed)",
+                        "payload_len": body_len,
+                        "proto_wire_hex": body_slice.hex(),
+                        "decoded_field_1": decoded_str,
+                        "trailer_flags": f"0x{tr_flags:02x}",
+                        "trailer": tr_str,
+                    },
+                },
+            )
+            return
+
+        # Drill 8: iOS Swift CryptoKit AES.GCM.SealedBox.combined (nonce12 || ct || tag16) 切片验证
+        if path == "/api/drill8/swift-keychain":
+            slice_mode = str(body.get("slice_mode", "combined_exact"))
+            plain_obj = {
+                "device": "iPhone16,2",
+                "keychain_service": "com.demo.ios.session",
+                "status": "Swift CryptoKit AES-256-GCM 验证通过",
+            }
+            plain_bytes = json.dumps(plain_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            enc = AES.new(DRILL8_SWIFT_KEY, AES.MODE_GCM, nonce=DRILL8_SWIFT_NONCE)
+            enc.update(DRILL8_SWIFT_AAD)
+            ct, tag = enc.encrypt_and_digest(plain_bytes)
+            combined = DRILL8_SWIFT_NONCE + ct + tag
+            combined_b64 = base64.b64encode(combined).decode("ascii")
+
+            if slice_mode == "wrong_order_bug":
+                wrong_nonce = combined[-12:]
+                wrong_ct = combined[:-28]
+                wrong_tag = combined[-28:-12]
+                try:
+                    dec_bad = AES.new(DRILL8_SWIFT_KEY, AES.MODE_GCM, nonce=wrong_nonce)
+                    dec_bad.update(DRILL8_SWIFT_AAD)
+                    dec_bad.decrypt_and_verify(wrong_ct, wrong_tag)
+                except ValueError as exc:
+                    self._send_json(
+                        403,
+                        {
+                            "drill": 8,
+                            "error": "swift_sealedbox_slice_mismatch",
+                            "crypto_exception": str(exc),
+                            "combined_total_bytes": len(combined),
+                            "wrong_slice_used": "ct[:-28] + tag[-28:-12] + nonce[-12:]",
+                            "correct_swift_layout": "nonce = raw[:12] | ciphertext = raw[12:-16] | tag = raw[-16:]",
+                            "tip": "Apple Swift CryptoKit `SealedBox.combined` 严格按 `nonce(12B) || ciphertext || tag(16B)` 拼接！",
+                        },
+                    )
+                    return
+
+            if slice_mode == "tampered_tag_bug":
+                bad_tag = bytes(tag[:-1]) + bytes([tag[-1] ^ 0x01])
+                try:
+                    dec_t = AES.new(DRILL8_SWIFT_KEY, AES.MODE_GCM, nonce=DRILL8_SWIFT_NONCE)
+                    dec_t.update(DRILL8_SWIFT_AAD)
+                    dec_t.decrypt_and_verify(ct, bad_tag)
+                except ValueError as exc:
+                    self._send_json(
+                        403,
+                        {
+                            "drill": 8,
+                            "error": "swift_gcm_auth_tag_invalid",
+                            "crypto_exception": str(exc),
+                            "authentic_tag_16b_hex": tag.hex(),
+                            "tampered_tag_16b_hex": bad_tag.hex(),
+                            "tip": "AES-GCM 带 16 字节 AuthTag 完整性校验，任意 1 bit 被改动或 AAD 不一致都会触发 MAC check failed！",
+                        },
+                    )
+                    return
+
+            raw = base64.b64decode(combined_b64)
+            n12, c_body, t16 = raw[:12], raw[12:-16], raw[-16:]
+            dec = AES.new(DRILL8_SWIFT_KEY, AES.MODE_GCM, nonce=n12)
+            dec.update(DRILL8_SWIFT_AAD)
+            decrypted = json.loads(dec.decrypt_and_verify(c_body, t16).decode("utf-8"))
+
+            self._send_json(
+                200,
+                {
+                    "drill": 8,
+                    "verified": True,
+                    "combined_b64": combined_b64,
+                    "layout_breakdown": {
+                        "total_bytes": len(raw),
+                        "nonce_0_12_hex": n12.hex(),
+                        "ciphertext_12_to_minus16_len": len(c_body),
+                        "tag_last_16_hex": t16.hex(),
+                        "aad": DRILL8_SWIFT_AAD.decode("ascii"),
+                    },
+                    "decrypted_plaintext": decrypted,
+                },
+            )
+            return
+
         self._send_json(404, {"error": "not_found", "path": path})
 
 
@@ -455,7 +619,7 @@ def _http_call(
 
 
 def run_self_test() -> None:
-    """自动化端到端自测：静态资源 200 + 0 外链 CDN + 6 关错误拦截 (400/403) + 6 关合法通关 (200)。"""
+    """自动化端到端自测：静态资源 200 + 0 外链 CDN + 8 关错误拦截 (400/403) + 8 关合法通关 (200)。"""
     server = ThreadingHTTPServer(("127.0.0.1", 0), AndroidSimHandler)
     server.quiet_logs = True  # type: ignore[attr-defined]
     port = server.server_address[1]
@@ -466,7 +630,7 @@ def run_self_test() -> None:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         print("=" * 78)
-        print("android_sim_server.py — 零真机 6 关离线安卓逆向仿真工作台自测")
+        print("android_sim_server.py — 零真机 8 关离线安卓逆向仿真工作台自测")
         print("=" * 78)
 
         # 0. 静态页面与零外链 CDN 校验
@@ -476,7 +640,7 @@ def run_self_test() -> None:
             if asset == "/":
                 assert "https://" not in body and "http://" not in body, "static/index.html 存在外部 CDN 链接！"
             if asset == "/api/health":
-                assert json.loads(body)["drills"] == 6
+                assert json.loads(body)["drills"] == 8
         print("  [PASS] 静态页面与 sim_app.js -> HTTP 200 | 外部 CDN 链接数 = 0 (100% 离线)")
 
         # 1. Drill 1: APK 体检 + MD5 验签
@@ -533,18 +697,66 @@ def run_self_test() -> None:
             assert c6_ok == 200 and json.loads(b6_ok)["verified"] is True
         print("  [PASS] Drill 6 (Android/iOS RPC 控制台)   : 未签名 403   | 双端 RPC 验签 200")
 
+        # 7. Drill 7: Flutter jsonEncode + Mobile gRPC 5 字节帧头
+        c7_bad1, _ = _http_call(
+            opener,
+            "POST",
+            f"{base}/api/drill7/flutter-grpc",
+            json_body={"keyword": "旗舰耳机", "json_mode": "python_default_bug", "strip_grpc_prefix": True},
+        )
+        assert c7_bad1 == 403
+        c7_bad2, _ = _http_call(
+            opener,
+            "POST",
+            f"{base}/api/drill7/flutter-grpc",
+            json_body={"keyword": "旗舰耳机", "json_mode": "dart_compact_utf8", "strip_grpc_prefix": False},
+        )
+        assert c7_bad2 == 403
+        c7_ok, b7_ok = _http_call(
+            opener,
+            "POST",
+            f"{base}/api/drill7/flutter-grpc",
+            json_body={"keyword": "旗舰耳机", "json_mode": "dart_compact_utf8", "strip_grpc_prefix": True},
+        )
+        assert c7_ok == 200 and json.loads(b7_ok)["verified"] is True
+        print("  [PASS] Drill 7 (Flutter JSON + gRPC 帧头) : 转义/未剥头 403 | 紧凑+剥头 200")
+
+        # 8. Drill 8: iOS Swift CryptoKit SealedBox.combined (nonce12||ct||tag16)
+        c8_bad1, _ = _http_call(
+            opener,
+            "POST",
+            f"{base}/api/drill8/swift-keychain",
+            json_body={"slice_mode": "wrong_order_bug"},
+        )
+        assert c8_bad1 == 403
+        c8_bad2, _ = _http_call(
+            opener,
+            "POST",
+            f"{base}/api/drill8/swift-keychain",
+            json_body={"slice_mode": "tampered_tag_bug"},
+        )
+        assert c8_bad2 == 403
+        c8_ok, b8_ok = _http_call(
+            opener,
+            "POST",
+            f"{base}/api/drill8/swift-keychain",
+            json_body={"slice_mode": "combined_exact"},
+        )
+        assert c8_ok == 200 and json.loads(b8_ok)["verified"] is True
+        print("  [PASS] Drill 8 (Swift CryptoKit GCM 切片) : 错切/改Tag 403  | 精确切片 200")
+
         print("=" * 78)
-        print("离线安卓逆向仿真工作台 6/6 演练关卡全部自测通过！")
+        print("离线安卓逆向仿真工作台 8/8 演练关卡全部自测通过！")
     finally:
         server.shutdown()
         server.server_close()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="零真机 100% 离线安卓 & iOS 逆向仿真演练工作台（6 关版）")
+    parser = argparse.ArgumentParser(description="零真机 100% 离线安卓 & iOS 逆向仿真演练工作台（8 关版）")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认 127.0.0.1，仅限本机访问）")
     parser.add_argument("--port", type=int, default=8766, help="监听端口（默认 8766，避免与 02_js_reverse 8765 冲突）")
-    parser.add_argument("--self-test", action="store_true", help="运行临时端口全自动 6 关自测后退出")
+    parser.add_argument("--self-test", action="store_true", help="运行临时端口全自动 8 关自测后退出")
     args = parser.parse_args()
 
     if args.self_test:
@@ -553,8 +765,8 @@ def main() -> None:
 
     server = ThreadingHTTPServer((args.host, args.port), AndroidSimHandler)
     print("=" * 76)
-    print(f"零真机离线安卓逆向仿真工作台（6 关）已启动: http://{args.host}:{args.port}")
-    print("请在浏览器打开上述地址，无需手机即可交互演练 APK/Smali/Frida/SO/Unidbg/RPC（Ctrl+C 退出）。")
+    print(f"零真机离线安卓逆向仿真工作台（8 关）已启动: http://{args.host}:{args.port}")
+    print("请在浏览器打开上述地址，无需手机即可交互演练 APK/Smali/Frida/SO/Unidbg/RPC/Flutter/Swift（Ctrl+C 退出）。")
     print("=" * 76)
     try:
         server.serve_forever()

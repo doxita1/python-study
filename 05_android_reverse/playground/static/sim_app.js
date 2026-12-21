@@ -162,6 +162,21 @@
     setOut("outDrill6", resp.status, await resp.json());
   }
 
+  async function runDrill7(jsonMode, stripGrpcPrefix) {
+    const keyword = (document.getElementById("d7Keyword").value || "旗舰耳机").trim();
+    const res = await postJson("/api/drill7/flutter-grpc", {
+      keyword,
+      json_mode: jsonMode,
+      strip_grpc_prefix: stripGrpcPrefix,
+    });
+    setOut("outDrill7", res.status, res.data);
+  }
+
+  async function runDrill8(sliceMode) {
+    const res = await postJson("/api/drill8/swift-keychain", { slice_mode: sliceMode });
+    setOut("outDrill8", res.status, res.data);
+  }
+
   globalObj.AndroidSim = { md5Hex, calcDrill1Md5 };
 
   if (typeof document !== "undefined") {
@@ -183,6 +198,12 @@
       bind("btnDrill5Run", () => runDrill5());
       bind("btnDrill6Bad", () => runDrill6(false));
       bind("btnDrill6Ok", () => runDrill6(true));
+      bind("btnDrill7BadJson", () => runDrill7("python_default_bug", true));
+      bind("btnDrill7BadGrpc", () => runDrill7("dart_compact_utf8", false));
+      bind("btnDrill7Ok", () => runDrill7("dart_compact_utf8", true));
+      bind("btnDrill8BadSlice", () => runDrill8("wrong_order_bug"));
+      bind("btnDrill8BadTag", () => runDrill8("tampered_tag_bug"));
+      bind("btnDrill8Ok", () => runDrill8("combined_exact"));
     });
   }
 })(typeof window !== "undefined" ? window : globalThis);

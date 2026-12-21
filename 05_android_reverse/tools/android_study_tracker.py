@@ -1,15 +1,15 @@
 """
 小白安卓（+iOS）逆向学习路线检索与 20 天每日打卡助手 CLI（android_study_tracker.py）
 
-把 `05_android_reverse/` 全部 8 篇文档（`00`–`07`）、6 关离线仿真工作台（`playground/`）、26 个离线实战实验室（A1–A26）、
-20 道排错闯关（AC01–AC20）、10 份只读 Frida 脚本与 `03_prompts/14..18` 五册 AI 提示词变成「1 秒直达」的私人学习导航！
+把 `05_android_reverse/` 全部 9 篇文档（`00`–`08`）、8 关离线仿真工作台（`playground/`）、30 个离线实战实验室（A1–A30）、
+25 道排错闯关（AC01–AC25）、10 份只读 Frida 脚本与 `03_prompts/14..19` 六册 AI 提示词变成「1 秒直达」的私人学习导航！
 
 用法示例：
   # 1. 按关键词秒查文档、案例、闯关、Frida 脚本与 AI 提示词
   .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic frida
-  .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic unidbg
-  .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic flutter
-  .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic swift
+  .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic rn
+  .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic triage
+  .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic cookiejar
   .venv/Scripts/python.exe 05_android_reverse/tools/android_study_tracker.py --topic playground
 
   # 2. 按阶段查看精选学习清单（beginner / intermediate / advanced / capstone）
@@ -66,6 +66,12 @@ TOPIC_SYNONYMS: dict[str, tuple[str, ...]] = {
     "swift": ("swift", "cryptokit", "ecdh", "p256", "hkdf", "keychain", "sealedbox", "ios"),
     "whitebox": ("whitebox", "custom", "base64", "alphabet", "maketrans", "魔改", "md5"),
     "playground": ("playground", "仿真", "工作台", "8766", "drill", "android_sim_server"),
+    "rn": ("rn", "react", "reactnative", "hermes", "jsbundle", "hbc"),
+    "hermes": ("hermes", "rn", "react", "reactnative", "jsbundle", "hbc"),
+    "unity": ("unity", "il2cpp", "metadata", "global-metadata", "fab11baf"),
+    "triage": ("triage", "charles", "reqable", "har", "curl", "capture", "mobile_capture_triage", "脱敏"),
+    "cookiejar": ("cookiejar", "authenticator", "jwt", "refresh", "nonce", "clock", "409", "retrofit"),
+    "sdk": ("sdk", "registry", "polyglot", "appsignerregistry", "插件化", "30th"),
 }
 
 LEVEL_CURATION: dict[str, dict[str, Any]] = {
@@ -88,10 +94,10 @@ LEVEL_CURATION: dict[str, dict[str, Any]] = {
         "challenge_ids": (8, 9, 11, 12, 13, 14),
     },
     "capstone": {
-        "label": "架构毕业与现代专题（Day 17–20 + 进阶：dlopen / 分布式 / 20 关毕业 + Flutter / gRPC / MultiDex / Swift）",
-        "case_range": (18, 26),
-        "docs_prefixes": ("05_", "06_", "07_"),
-        "challenge_ids": (8, 9, 10, 15, 16, 17, 18, 19, 20),
+        "label": "架构毕业与全栈专题（Day 17–20 + 进阶：dlopen / 分布式 / Flutter / gRPC / MultiDex / Swift / RN / Unity / CookieJar / 30 关多 App SDK）",
+        "case_range": (18, 30),
+        "docs_prefixes": ("05_", "06_", "07_", "08_"),
+        "challenge_ids": (8, 9, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25),
     },
 }
 
@@ -209,10 +215,10 @@ def search_by_topic(topic: str) -> dict[str, list[dict[str, Any]]]:
                 )
         result["frida_scripts"].sort(key=lambda x: (-x["score"], x["name"]))
 
-    # 5. Android AI Prompts (03_prompts/14..18+)
+    # 5. Android AI Prompts (03_prompts/14..19+)
     if PROMPTS_DIR.exists():
         android_prompts = sorted(
-            p for p in PROMPTS_DIR.glob("*.md") if "安卓" in p.name or re.match(r"^(14|15|16|17|18)_", p.name)
+            p for p in PROMPTS_DIR.glob("*.md") if "安卓" in p.name or re.match(r"^(14|15|16|17|18|19)_", p.name)
         )
         for p in android_prompts:
             name_low = p.name.lower()
@@ -339,9 +345,9 @@ def run_self_test() -> None:
             f"challenges={len(res['challenges'])}, frida={len(res['frida_scripts'])}, prompts={len(res['prompts'])}"
         )
 
-    for kw in ("playground", "flutter", "swift"):
+    for kw in ("playground", "flutter", "swift", "rn", "triage", "cookiejar"):
         res = search_by_topic(kw)
-        assert res["docs"] and res["prompts"], f"Wave 4 关键词 {kw!r} 未命中文档或提示词"
+        assert res["docs"] and res["prompts"], f"进阶关键词 {kw!r} 未命中文档或提示词"
         print(
             f"  [PASS] --topic {kw:<8} -> docs={len(res['docs'])}, cases={len(res['cases'])}, "
             f"challenges={len(res['challenges'])}, prompts={len(res['prompts'])}"

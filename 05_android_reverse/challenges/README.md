@@ -1,25 +1,25 @@
-# 05_android_reverse · 安卓 & iOS 逆向交互式排错闯关场（`AC01`–`AC20`）
+# 05_android_reverse · 安卓 & iOS 逆向交互式排错闯关场（`AC01`–`AC25`）
 
-> **设计理念**：看懂别人写好的代码不等于自己能写出 100% 对齐真机的签名！这里精选了移动端逆向里**最容易让新手卡一整天的 20 个真实跨语言陷阱**——每关都提供故意埋雷的 `buggy_*` 起手代码、自动定位首个分叉字符的判分器，以及可直接对照的 `fixed_*` 参考答案。
+> **设计理念**：看懂别人写好的代码不等于自己能写出 100% 对齐真机的签名！这里精选了移动端逆向里**最容易让新手卡一整天的 25 个真实跨语言陷阱**——每关都提供故意埋雷的 `buggy_*` 起手代码、自动定位首个分叉字符的判分器，以及可直接对照的 `fixed_*` 参考答案。
 
 ---
 
 ## 1. 闯关玩法（3 步闭环）
 
 ```powershell
-# 第 1 步：运行全部 20 关含 Bug 的起手代码，亲眼看清每关报什么错
+# 第 1 步：运行全部 25 关含 Bug 的起手代码，亲眼看清每关报什么错
 .\.venv\Scripts\python.exe 05_android_reverse/challenges/grade_android_challenges.py --mode=buggy
 
-# 第 2 步：挑一关查看排错线索（如第 16 关），自己修改对应文件里的 buggy_* 函数后重跑验证
-.\.venv\Scripts\python.exe 05_android_reverse/challenges/grade_android_challenges.py --challenge 16 --mode=buggy --show-hint
+# 第 2 步：挑一关查看排错线索（如第 21 关），自己修改对应文件里的 buggy_* 函数后重跑验证
+.\.venv\Scripts\python.exe 05_android_reverse/challenges/grade_android_challenges.py --challenge 21 --mode=buggy --show-hint
 
-# 第 3 步：一键校验全部 20 关参考答案（100% PASS）
+# 第 3 步：一键校验全部 25 关参考答案（100% PASS）
 .\.venv\Scripts\python.exe 05_android_reverse/challenges/grade_android_challenges.py --mode=solution
 ```
 
 ---
 
-## 2. 20 关安卓 & iOS 高频排雷索引（`AC01`–`AC20`）
+## 2. 25 关安卓 & iOS 高频排雷索引（`AC01`–`AC25`）
 
 | 关卡 | 文件名 | 难度 | 核心排雷点 | 配套实战案例 |
 | :---: | :--- | :---: | :--- | :--- |
@@ -43,13 +43,18 @@
 | **AC18** | [`challenge_18_native_custom_b64_table.py`](./challenge_18_native_custom_b64_table.py) | 入门 | Native SO 自定义 Base64 码表（`str.maketrans` 映射回标准表） | [A23 · 自定义 Base64 与魔改 MD5](../cases/A23_android_jni_whitebox_and_custom_base64_so_lab/README.md) |
 | **AC19** | [`challenge_19_ios_keychain_base64_and_nonce.py`](./challenge_19_ios_keychain_base64_and_nonce.py) | 进阶 | iOS Swift `CryptoKit` `SealedBox.combined` (`nonce12 \|\| ct \|\| tag16`) 三段切片 | [A26 · Swift CryptoKit 与 Keychain](../cases/A26_ios_swift_crypto_and_ecdh_keychain_lab/README.md) |
 | **AC20** | [`challenge_20_dex_uleb128_and_signed_shift.py`](./challenge_20_dex_uleb128_and_signed_shift.py) | 高阶 | Java / Dalvik 无符号右移 `>>>` (`ushr-int`) vs Python 算术右移 `>>` | [A23 · 自定义 Base64 与魔改 MD5](../cases/A23_android_jni_whitebox_and_custom_base64_so_lab/README.md) |
+| **AC21** | [`challenge_21_hermes_and_rn_unicode_escape.py`](./challenge_21_hermes_and_rn_unicode_escape.py) | 入门 | React Native `encodeURIComponent` (`%20`) + UTF-8 JSON vs `urlencode` (`+`) | [A27 · React Native 与 Hermes 识别](../cases/A27_android_react_native_hermes_and_jsbundle_lab/README.md) |
+| **AC22** | [`challenge_22_okhttp_clock_skew_and_nonce.py`](./challenge_22_okhttp_clock_skew_and_nonce.py) | 进阶 | `+35s` 远端时钟漂移 (`401 clock_skew`) 与重试复用 `X-Nonce` (`409`) | [A29 · OkHttp CookieJar 与 JWT 续签](../cases/A29_android_retrofit_okhttp_cookie_and_refresh_lab/README.md) |
+| **AC23** | [`challenge_23_android_axml_utf8_vs_utf16.py`](./challenge_23_android_axml_utf8_vs_utf16.py) | 高阶 | 二进制 AXML 字符串池 `UTF-8` 标志 (`0x0100`) 误按 `UTF-16LE` 解码乱码 | [A30 · 第 30 关多 App 插件 SDK 压轴](../cases/A30_android_30th_mastery_polyglot_sdk_capstone_lab/README.md) |
+| **AC24** | [`challenge_24_java_hmac_key_charset_trap.py`](./challenge_24_java_hmac_key_charset_trap.py) | 入门 | Java `SecretKeySpec(hexKey.getBytes("UTF-8"))` (32B) vs `bytes.fromhex` (16B) | [A2 · OkHttp3 拦截器 HMAC](../cases/A2_java_hmac_okhttp_interceptor_lab/README.md) |
+| **AC25** | [`challenge_25_ios_nsdata_hex_and_url_safe.py`](./challenge_25_ios_nsdata_hex_and_url_safe.py) | 入门 | iOS `NSData` 大写 Hex (`%02X`) 与无 `=` 填充 URL-Safe Base64 | [A14 · iOS ObjC 与 Frida RPC](../cases/A14_ios_frida_objc_rpc_and_swift_sign_lab/README.md) |
 
 ---
 
-## 3. 配套仿真台与总控导航
+## 3. 配套仿真台与 30 关毕业总控导航
 
-- 零手机仿真工作台：[playground/README.md（6 关交互式安卓逆向仿真台）](../playground/README.md)
-- 专题精讲：[07 · 离线安卓逆向仿真工作台与 Flutter / gRPC / MultiDex / Swift 专题](../docs/07_离线安卓逆向仿真工作台与Flutter_gRPC_MultiDex_Swift专题.md)
-- 全套总控表：[06 · 安卓与 iOS 逆向 20 天打卡表与全套案例速查总表](../docs/06_安卓与iOS逆向20天打卡表与全套20案例速查总表.md)
-- AI 提示词：[15 · 高频报错急救卡](../../03_prompts/15_安卓逆向高频报错AI急救与选型速查卡.md) | [18 · Flutter / MultiDex / Swift 与仿真台提示词](../../03_prompts/18_安卓与iOS进阶专题_Flutter_MultiDex_Swift与仿真台提示词.md)
+- 零手机仿真工作台：[playground/README.md（8 关交互式安卓逆向仿真台）](../playground/README.md)
+- 30 关毕业指南：[08 · 跨平台 RN 与 Unity 结构认知、App 抓包体检及 30 关毕业总览](../docs/08_跨平台RN与Unity结构认知与App抓包体检及30关毕业总览.md)
+- 全套速查总表：[06 · 安卓与 iOS 逆向 20 天打卡表与全套案例速查总表](../docs/06_安卓与iOS逆向20天打卡表与全套20案例速查总表.md)
+- AI 毕业总典：[19 · 安卓与 iOS 全栈 30 关毕业提示词总典](../../03_prompts/19_安卓与iOS全栈30关毕业提示词总典_抓包体检与跨平台与SDK.md)
 - 安卓模块主页：[05_android_reverse/README.md](../README.md)

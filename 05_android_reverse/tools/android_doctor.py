@@ -4,12 +4,12 @@
 功能：
   - 默认模式（快速体检）：
       1. 核验 Python 加密/网络/ADB 核心库 + Node.js 语法校验引擎；
-      2. 自动盘点 `05_android_reverse/`（含 6 关离线仿真工作台 `playground/`）与 `03_prompts/14..18` 学习资产数量；
-      3. 运行 10 项自动化功能与语法自检（`check_android_env` / `apk_inspector` / `axml_manifest_reader` /
+      2. 自动盘点 `05_android_reverse/`（含 8 关离线仿真工作台 `playground/` 与 `mobile_capture_triage.py`）与 `03_prompts/14..19` 学习资产数量；
+      3. 运行 11 项自动化功能与语法自检（`check_android_env` / `apk_inspector` / `axml_manifest_reader` /
          `dex_and_elf_inspector` / `smali_and_jni_helper` / `java_byte_diff` / `frida_rpc_bridge` /
-         `android_study_tracker` / `android_sim_server` / 全部 Frida 与工作台 JS 的 `node --check` 校验）。
+         `mobile_capture_triage` / `android_study_tracker` / `android_sim_server` / 全部 Frida 与工作台 JS 的 `node --check` 校验）。
   - `--full` 模式（深度全检）：
-      额外执行 `challenges/grade_android_challenges.py --mode=solution` 校验全部 20 关安卓排错闯关参考答案！
+      额外执行 `challenges/grade_android_challenges.py --mode=solution` 校验全部 25 关安卓/iOS 排错闯关参考答案！
 
 用法示例：
   .venv/Scripts/python.exe 05_android_reverse/tools/android_doctor.py
@@ -67,7 +67,7 @@ def _collect_inventory() -> list[tuple[str, int, str]]:
     )
     prompts_dir = REPO_ROOT / "03_prompts"
     android_prompts = (
-        sorted(p for p in prompts_dir.glob("*.md") if "安卓" in p.name or re.match(r"^(14|15|16|17|18)_", p.name))
+        sorted(p for p in prompts_dir.glob("*.md") if "安卓" in p.name or re.match(r"^(14|15|16|17|18|19)_", p.name))
         if prompts_dir.exists()
         else []
     )
@@ -86,7 +86,7 @@ def _collect_inventory() -> list[tuple[str, int, str]]:
             playground_drills,
             f"Drills 1..{playground_drills} (100% 离线零真机)" if playground_drills else "-",
         ),
-        ("核心静态/JNI/RPC工具 (toolkit/)", len(toolkit_py), f"{len(toolkit_py)} 个 Python 工具 (apk/axml/dex-elf/smali/byte-diff/rpc)"),
+        ("核心静态/JNI/RPC/抓包工具 (toolkit/)", len(toolkit_py), f"{len(toolkit_py)} 个 Python 工具 (apk/axml/dex-elf/smali/byte-diff/rpc/triage)"),
         ("只读 Frida 观察模板 (frida_scripts/)", len(frida_js), f"01..{len(frida_js):02d} (Java/OkHttp/SO/RPC/iOS/SP/WebView/JSON)" if frida_js else "-"),
         ("工程效率命令行 (tools/)", len(tools_py), ", ".join(p.name for p in tools_py)),
         ("本地离线实战案例 (cases/A*)", len(cases), f"A1..A{len(cases)}" if cases else "0"),
@@ -183,6 +183,7 @@ def main() -> None:
         ("smali_and_jni_helper", "toolkit/smali_and_jni_helper.py", ["--self-test"]),
         ("java_byte_diff", "toolkit/java_byte_diff.py", ["--self-test"]),
         ("frida_rpc_bridge", "toolkit/frida_rpc_bridge.py", ["--self-test"]),
+        ("mobile_capture_triage", "toolkit/mobile_capture_triage.py", ["--self-test"]),
         ("android_study_tracker", "tools/android_study_tracker.py", ["--self-test"]),
         ("android_sim_server", "playground/android_sim_server.py", ["--self-test"]),
     ]
