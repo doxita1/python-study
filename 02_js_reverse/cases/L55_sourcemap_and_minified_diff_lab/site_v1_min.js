@@ -1,0 +1,1 @@
+"use strict";const c=require("crypto"),S="SALT_V1_2025",H="X-Sig-V1";function g(p,t){const r="page="+p+"&ts="+t+"&salt="+S;return{[H]:c.createHash("sha256").update(r,"utf8").digest("hex"),"X-Ts":String(t)}}module.exports={buildHeaders:g};if(require.main===module){console.log(JSON.stringify(g(1,1700000000)));}

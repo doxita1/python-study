@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JS 逆向本地离线 Chrome F12 实操演练靶场</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #0b1220;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --border: #334155;
+      --warn: #fbbf24;
+    }
+    body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --panel-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #059669;
+      --border: #cbd5e1;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel);
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .btn {
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn:hover { background: var(--accent); color: #0f172a; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-primary:hover { opacity: 0.9; }
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .card h2 { margin: 0; font-size: 17px; }
+    .desc { margin: 0; font-size: 13px; color: var(--muted); }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type="text"], input[type="number"] {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      width: 140px;
+    }
+    pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    details {
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    summary { cursor: pointer; color: var(--accent-2); font-weight: 600; }
+    code {
+      background: var(--panel-alt);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--warn);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Chrome F12 本地离线 JS 逆向演练靶场（10 关满配版）</h1>
+      <p>100% 离线本地运行 · 零封号 · 零验证码 · 独立外链 JS（Sources 可直接下断点、贴 Hook、调 Threads Worker、看 SSE 流与 WASM 线性内存）</p>
+    </div>
+    <button class="btn" id="themeToggle" type="button">切换 深色 / 浅色 主题</button>
+  </header>
+
+  <main>
+    <!-- Drill 1 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 1</span>
+        <span class="badge">XHR 断点 + Call Stack</span>
+        <h2>商品列表动态请求头（<code>X-Token</code> + <code>X-Ts</code>）</h2>
+      </div>
+      <p class="desc">
+        点击按钮后通过原生 <code>XMLHttpRequest</code> 发起请求，由 <code>/static/app_drills.js</code> 同步计算 SHA-256 签名并写入 Header。
+      </p>
+      <div class="controls">
+        <label>页码 <input id="d1Page" type="number" value="1" min="1" max="5" /></label>
+        <button class="btn btn-primary" id="btnDrill1" type="button">发起 Drill 1 XHR 请求</button>
+      </div>
+      <pre id="outDrill1">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>按 F12 打开 <b>Sources -> XHR/fetch Breakpoints</b>，勾选添加关键字 <code>/api/drill1/products</code>；</li>
+          <li>点击上方按钮，浏览器会在 <code>xhr.send()</code> 处暂停；</li>
+          <li>在右侧 <b>Call Stack</b> 往上翻 1~2 帧，即可直接看到 <code>buildDrill1Signature</code> 的明文拼接规则与盐值！</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Drill 2 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 2</span>
+        <span class="badge">JSON.parse Hook</span>
+        <h2>加密响应体（<code>cipher</code> -> 前端流解密 -> <code>JSON.parse</code>）</h2>
+      </div>
+      <p class="desc">
+        Network 面板只能看到密文 <code>{"cipher":"..."}</code>；前端在 <code>decryptDrill2Response()</code> 解密后调用 <code>JSON.parse()</code> 还原行情列表。
+      </p>
+      <div class="controls">
+        <button class="btn btn-primary" id="btnDrill2" type="button">发起 Drill 2 加密响应请求</button>
+      </div>
+      <pre id="outDrill2">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>在 <b>Console</b> 粘贴 <code>toolkit/hook_snippets.js</code> 后执行 <code>DevHooks.hookJSON("quotes", true)</code>；</li>
+          <li>点击上方按钮，自动在解密完成后进入 <code>JSON.parse</code> 的瞬间断住，明文一览无余！</li>
+          <li>沿 Call Stack 往上看即可定位解密函数 <code>decryptDrill2Response</code>。</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Drill 3 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 3</span>
+        <span class="badge">Cookie &amp; localStorage Hook</span>
+        <h2>初始化密钥写入 <code>localStorage</code> + 动态 <code>document.cookie</code></h2>
+      </div>
+      <p class="desc">
+        先请求 <code>/api/drill3/session-init</code> 派生会话密钥 <code>_sec_k</code> 存入 <code>localStorage</code> 并写入动态 Cookie <code>_demo_v</code>，再签名请求订单接口。
+      </p>
+      <div class="controls">
+        <label>页码 <input id="d3Page" type="number" value="1" min="1" max="5" /></label>
+        <button class="btn btn-primary" id="btnDrill3" type="button">发起 Drill 3 初始化+查询</button>
+      </div>
+      <pre id="outDrill3">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>在 Console 启用 <code>DevHooks.hookCookieSetter("_demo_v", true)</code> 观察动态 Cookie 写入栈；</li>
+          <li>也可以重写观察 <code>Storage.prototype.setItem</code> 捕获 <code>_sec_k</code> 写入点；</li>
+          <li>打开 <b>Application -> Cookies / Local Storage</b> 验证写入结果。</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Drill 4 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 4</span>
+        <span class="badge">Webpack 条件断点收集器</span>
+        <h2>迷你 Webpack 多模块包（8 个干扰模块 + 2 个真实签名模块）</h2>
+      </div>
+      <p class="desc">
+        由 <code>/static/mini_webpack.js</code> 推送 10 个模块进 <code>window.webpackChunkPlayground</code>，只有 2 个真实参与 <code>X-Wp-Sign</code> 计算。
+      </p>
+      <div class="controls">
+        <label>关键词 <input id="d4Keyword" type="text" value="python" /></label>
+        <button class="btn btn-primary" id="btnDrill4" type="button">发起 Drill 4 Webpack 请求</button>
+      </div>
+      <pre id="outDrill4">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>打开 <b>Sources -> static/mini_webpack.js</b>，找到加载器函数 <code>__webpack_require__(moduleId)</code>；</li>
+          <li>在函数第一行右键 <b>Add conditional breakpoint</b>，输入：<code>(window._mods=window._mods||{}, window._mods[moduleId]=modules[moduleId], false)</code>；</li>
+          <li>点击上方按钮后，在 Console 输入 <code>Object.keys(window._mods)</code>，瞬间只捕获到 2 个真实签名模块！</li>
+        </ol>
+      </details>
+    </section>
+    <!-- Drill 5 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 5</span>
+        <span class="badge">JSONP Script 抓包</span>
+        <h2>动态 <code>&lt;script&gt;</code> JSONP 回调加签（<code>pgJsonpCb_*</code>）</h2>
+      </div>
+      <p class="desc">
+        通过动态插入 <code>&lt;script&gt;</code> 标签发起 JSONP 请求（不会出现在 Fetch/XHR 过滤栏！），签名绑定动态回调名 <code>callback</code>。
+      </p>
+      <div class="controls">
+        <button class="btn btn-primary" id="btnDrill5" type="button">发起 Drill 5 JSONP 请求</button>
+      </div>
+      <pre id="outDrill5">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>在 Network 面板把过滤标签从 <b>Fetch/XHR</b> 切换到 <b>JS</b>（或 All），即可看到 <code>/api/drill5/jsonp-stream</code>；</li>
+          <li>观察 URL 中的 <code>callback=pgJsonpCb_...</code> 与 <code>sign</code>，查看 <code>app_drills.js</code> 中的 <code>buildDrill5Sign</code>；</li>
+          <li>重点记住：修改 <code>callback</code> 名称却不重算 <code>sign</code> 会被服务端 <code>403</code> 拒绝！</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Drill 6 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 6</span>
+        <span class="badge">OB 混淆 + 断点求值</span>
+        <h2>字符串数组移位 + 逗号表达式混淆签名（<code>X-Obf-Sign</code>）</h2>
+      </div>
+      <p class="desc">
+        由独立外链 <code>/static/obf_drill.js</code> 实现字符串数组移位与逗号表达式拼接，演示如何不靠肉眼硬算直接靠断点 Console 求值！
+      </p>
+      <div class="controls">
+        <label>用户 ID <input id="d6Uid" type="text" value="u_10086" /></label>
+        <button class="btn btn-primary" id="btnDrill6" type="button">发起 Drill 6 混淆签名请求</button>
+      </div>
+      <pre id="outDrill6">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>在 <b>Sources -> static/obf_drill.js</b> 打开源码，在 <code>_0xsign6</code> 内下断点；</li>
+          <li>点击上方按钮断住后，在 Console 直接敲 <code>_0x3f(0)</code>、<code>_0x3f(2)</code>、<code>_0xraw</code>，一秒还原明文与盐值 <code>ob_salt_99</code>！</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Drill 7 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 7</span>
+        <span class="badge">GraphQL 多 operationName</span>
+        <h2>单入口 <code>POST /api/drill7/graphql</code> 干扰与真实检索筛选</h2>
+      </div>
+      <p class="desc">
+        一次点击连发 2 个同 URL 的 <code>/graphql</code> 请求：第 1 发是 <code>GetConfig</code>（干扰配置），第 2 发才是带 <code>X-Gql-Sign</code> 的 <code>SearchCatalog</code>。
+      </p>
+      <div class="controls">
+        <label>检索词 <input id="d7Keyword" type="text" value="graphql" /></label>
+        <button class="btn btn-primary" id="btnDrill7" type="button">发起 Drill 7 GraphQL 请求</button>
+      </div>
+      <pre id="outDrill7">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>Network 中会同时出现两条 <code>graphql</code> 请求，逐个点开 <b>Payload</b> 区分 <code>operationName</code>；</li>
+          <li>在 Sources 搜索 <code>SearchCatalog</code> 或 <code>X-Gql-Sign</code>，定位 <code>buildDrill7Sign</code> 的拼接规则。</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Drill 8 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 8</span>
+        <span class="badge">Blob URL Web Worker</span>
+        <h2>后台线程 <code>Web Worker</code> + <code>postMessage</code> 签名（<code>X-Worker-Sign</code>）</h2>
+      </div>
+      <p class="desc">
+        页面动态创建内联 <code>Blob URL</code> 启动 <code>Web Worker</code> 在独立线程算签名，主线程只做 <code>worker.postMessage()</code>！
+      </p>
+      <div class="controls">
+        <label>任务名 <input id="d8Task" type="text" value="sync_price" /></label>
+        <button class="btn btn-primary" id="btnDrill8" type="button">发起 Drill 8 Worker 请求</button>
+      </div>
+      <pre id="outDrill8">等待点击触发请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>在 Console 临时注入只读观察 Hook：<code>const _pm = Worker.prototype.postMessage; Worker.prototype.postMessage = function(d){ console.log("[Worker IN]", d); return _pm.call(this, d); };</code></li>
+          <li>点击上方按钮即可在主线程截获送入 Worker 的明文参数，或在 <b>Sources -> Event Listener Breakpoints -> Message</b> 断进 Blob Worker 线程！</li>
+        </ol>
+      </details>
+    </section>
+    <!-- Drill 9 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 9</span>
+        <span class="badge">SSE 流式加密帧</span>
+        <h2>浏览器原生 <code>text/event-stream</code> 逐帧流式加密解密（<code>X-Stream-Sign</code>）</h2>
+      </div>
+      <p class="desc">
+        通过 <code>fetch()</code> 携带 <code>X-Stream-Sign</code> 拉取 3 帧加密 <code>event: chunk</code> SSE 流，由 <code>ReadableStream</code> 逐帧增量解密并实时渲染。
+      </p>
+      <div class="controls">
+        <label>订阅主题 <input id="d9Topic" type="text" value="quotes" /></label>
+        <button class="btn btn-primary" id="btnDrill9" type="button">发起 Drill 9 SSE 流请求</button>
+      </div>
+      <pre id="outDrill9">等待点击触发流式请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>点击上方按钮后，在 Network 点击 <code>/api/drill9/sse-stream</code>，切换右侧 <b>EventStream</b> 或 <b>Response</b> 观察 3 帧 <code>event: chunk</code> 与 <code>event: done</code>；</li>
+          <li>在 <b>Sources -> static/app_drills.js</b> 找到 <code>decryptDrill9Chunk</code> 下断点，验证每一帧 <code>nonce</code> 与流密钥是如何增量解开密文的！</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- Drill 10 -->
+    <section class="card">
+      <div>
+        <span class="badge">Drill 10</span>
+        <span class="badge">Inline WebAssembly 线性内存</span>
+        <h2>内联 <code>WebAssembly.instantiate</code> 线性内存加签（<code>X-Wasm-Token</code>）</h2>
+      </div>
+      <p class="desc">
+        由 <code>/static/wasm_drill.js</code> 动态实例化标准 WebAssembly 1.0 模块（磁盘零 <code>.wasm</code> 文件），把明文写入线性内存 <code>0x0000</code> 并调用 <code>mix_sign()</code> 生成签名。
+      </p>
+      <div class="controls">
+        <label>用户 ID <input id="d10Uid" type="text" value="wasm_u01" /></label>
+        <button class="btn btn-primary" id="btnDrill10" type="button">发起 Drill 10 WASM 内存签名</button>
+      </div>
+      <pre id="outDrill10">等待点击触发 WASM 请求...</pre>
+      <details>
+        <summary>F12 实操任务提示</summary>
+        <ol>
+          <li>在 <b>Sources -> static/wasm_drill.js</b> 的 <code>computeDrill10WasmToken</code> 行下断点，点击上方按钮；</li>
+          <li>点击 <b>Step Into (F11)</b> 步入 <code>mix_sign(...)</code>，Chrome 会自动反汇编展示真实 <code>wasm://</code> 字节码！</li>
+          <li>在 Scope / Memory Inspector 查看线性内存 <code>0x0000</code>（明文输入）与 <code>0x0100</code>（WASM 写入的 <code>XOR 0x5A</code> 中间缓冲）。</li>
+        </ol>
+      </details>
+    </section>
+  </main>
+
+  <script src="/static/app_drills.js"></script>
+  <script src="/static/mini_webpack.js"></script>
+  <script src="/static/obf_drill.js"></script>
+  <script src="/static/wasm_drill.js"></script>
+</body>
+</html>

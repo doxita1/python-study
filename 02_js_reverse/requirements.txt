@@ -1,0 +1,8 @@
+# 02_js_reverse 模块 Python 侧加密与辅助依赖
+# 安装命令（在仓库根目录执行，使用共享 .venv）：
+#   uv pip install --python .venv/Scripts/python.exe -r 02_js_reverse/requirements.txt
+
+pycryptodome>=3.20.0
+cryptography>=42.0.0
+gmssl>=3.2.2
+python-dotenv>=1.0.0
